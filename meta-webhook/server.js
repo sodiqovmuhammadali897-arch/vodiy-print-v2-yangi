@@ -108,6 +108,8 @@ const targetolog = groups ? require("./targetolog").create(db, { route: groups.r
 // Marketolog video tahlili — see content.js (bot + site upload).
 const content = require("./content").create(db);
 content.register(app);
+// Offer photos, kept as uploaded on the VPS (photos.js).
+require("./photos").register(app, { db });
 // Eski mijozlarga qo'ng'iroq: each sales manager's daily list (recall.js).
 const recall = process.env.TELEGRAM_BOT_TOKEN ? require("./recall").create(db) : null;
 // Qarz undirish: each sales manager's debts, daily (debts.js).

@@ -64,6 +64,7 @@ const GiftboxOfferPreview = forwardRef<HTMLDivElement, Props>(({ proposal, compa
               {Number(g?.quantity || 0).toLocaleString("uz-UZ")} dona · jami <b>{formatMoney(proposal.total)}</b>
             </div>
           </div>
+          {g?.photo?.url && <OfferPhotoBox photo={g.photo} />}
           {g?.ready_in?.trim() && (
             <div className="mt-3 rounded-2xl border-2 border-emerald-600 px-5 py-3.5">
               <div className="flex items-center text-xs font-extrabold uppercase tracking-wide text-emerald-700">
@@ -108,5 +109,24 @@ const GiftboxOfferPreview = forwardRef<HTMLDivElement, Props>(({ proposal, compa
 });
 
 GiftboxOfferPreview.displayName = "GiftboxOfferPreview";
+
+// The box's picture under the price, fitted by its own size (html2canvas,
+// which makes the PNG/PDF, ignores object-fit).
+const BOX_W = 250;
+const BOX_H = 300;
+function OfferPhotoBox({ photo }: { photo: { url: string; w?: number; h?: number } }) {
+  const ratio = photo.w && photo.h ? photo.h / photo.w : 0.75;
+  let w = BOX_W;
+  let h = Math.round(BOX_W * ratio);
+  if (h > BOX_H) {
+    h = BOX_H;
+    w = Math.round(BOX_H / ratio);
+  }
+  return (
+    <div className="mt-3 flex justify-center overflow-hidden rounded-2xl border border-emerald-100 bg-white">
+      <img src={photo.url} alt="Gift box" width={w} height={h} style={{ width: w, height: h, display: "block" }} />
+    </div>
+  );
+}
 
 export default GiftboxOfferPreview;

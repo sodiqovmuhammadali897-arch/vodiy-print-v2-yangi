@@ -324,6 +324,9 @@ jobs:
             echo "${{ secrets.SERVER_SUDO_PASSWORD }}" | sudo -S mkdir -p /opt/meta-webhook
             echo "${{ secrets.SERVER_SUDO_PASSWORD }}" | sudo -S chown -R "${{ secrets.SERVER_USER }}" /opt/meta-webhook
             cp -r /tmp/meta-webhook-src/meta-webhook/. /opt/meta-webhook/
+            # Offer photos (photos.js) live outside the app folder, owned by the service user.
+            echo "${{ secrets.SERVER_SUDO_PASSWORD }}" | sudo -S mkdir -p /var/lib/vodiyprint/photos
+            echo "${{ secrets.SERVER_SUDO_PASSWORD }}" | sudo -S chown -R www-data:www-data /var/lib/vodiyprint
             echo "$FIREBASE_SERVICE_ACCOUNT" > /opt/meta-webhook/service-account.json
             cat > /opt/meta-webhook/.env <<EOF
             PORT=8081

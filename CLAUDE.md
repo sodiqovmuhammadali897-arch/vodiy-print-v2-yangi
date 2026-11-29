@@ -328,7 +328,18 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
     `GiftboxOfferPreview.tsx`): customer, box name, market price, items,
     quantity, «Tayyor bo'ladi» typed by hand, optional valid-until; the
     note writes itself (`offerNote`). Saved in `proposals` with `giftbox`;
-    PNG/PDF like the proposal. No photo (owner: not needed).
+    PNG/PDF like the proposal. **Photo (2026-11-29**, owner changed his mind:
+    «gift box rasmini joylaydigan qil, sifatini yo'qotmasdan, katta MB ham,
+    Ctrl+V bilan ham»): «Gift box rasmi» field (`OfferPhotoField.tsx`: pick,
+    drop, or Ctrl+V anywhere on the page) → `src/lib/offerPhoto.ts` uploads
+    the file AS IS (≤ 40 MB) to `POST /webhooks/photo`
+    (`meta-webhook/photos.js`: staff with proposals/orders edit or admin;
+    type checked by its bytes; kept byte for byte in
+    `/var/lib/vodiyprint/photos/{24-hex id}` + `.json`, made by deploy.yml,
+    owned by www-data; nginx `location ^~ /webhooks/photo` 42 MB);
+    `GET /webhooks/photo/{id}` serves it (no extension — nginx's image regex
+    would catch one). `giftbox.photo {url, w, h, name}`; the preview shows it
+    under the price, sized by w/h (html2canvas ignores object-fit).
 - **ERP CRM, phase 1 — built 2026-11-12** (Sotuv bo'limi → «Lidlar (ERP)»,
   `?v=lidlar`; lead page `/leads/:id`; `src/modules/leads/crm/*`, rules in
   `src/lib/crm.ts`, writes in `src/lib/crmService.ts`). Runs **next to

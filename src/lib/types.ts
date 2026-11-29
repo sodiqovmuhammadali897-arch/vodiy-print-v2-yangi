@@ -349,6 +349,8 @@ export type ProposalGiftbox = {
   quantity: number;
   unit_price: number;
   ready_in: string;
+  // The box's picture (lib/offerPhoto.ts), shown under the price.
+  photo?: { url: string; w?: number; h?: number; name?: string } | null;
 };
 
 export type CompanySettings = {

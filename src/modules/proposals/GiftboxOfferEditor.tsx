@@ -8,6 +8,7 @@ import { useAuth } from "../../lib/AuthContext";
 import { canGiftbox } from "../../lib/rolePermissions";
 import { offerNote, priceFor, type GiftboxItem, type GiftboxPrices } from "../../lib/giftbox";
 import GiftboxOfferPreview from "./GiftboxOfferPreview";
+import OfferPhotoField from "./OfferPhotoField";
 import ItemsList from "../giftbox/ItemsList";
 import { exportProposalPdf, exportProposalPng } from "./exportProposal";
 
@@ -222,6 +223,10 @@ export default function GiftboxOfferEditor() {
                 ) : (
                   <span className="text-xs text-amber-700">Narsalar ro'yxati bo'sh — rahbar «Gift box va suvenir narxi»da narsalarni kiritsin.</span>
                 )}
+              </div>
+
+              <div className="sm:col-span-2">
+                <OfferPhotoField photo={g.photo} onChange={(photo) => setProposal((p) => ({ ...p, giftbox: { ...p.giftbox!, photo } }))} />
               </div>
 
               <div>
