@@ -1,4 +1,5 @@
-import { Search, Bell, Plus, LogOut, Sun, Moon } from "lucide-react";
+import { Search, Plus, LogOut, Sun, Moon } from "lucide-react";
+import OrdersBell from "./OrdersBell";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../lib/AuthContext";
 import { useTheme } from "../../lib/ThemeContext";
@@ -66,10 +67,7 @@ export default function Topbar() {
       >
         {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
       </button>
-      <button className="relative rounded-xl p-2 text-ink-500 hover:bg-ink-100">
-        <Bell className="h-5 w-5" />
-        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-red-500" />
-      </button>
+      <OrdersBell />
       <button
         onClick={() => navigate("/orders/new")}
         className="btn-primary hidden sm:inline-flex"

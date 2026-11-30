@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useAuth } from "../lib/AuthContext";
 import { subscribeNewSince } from "../lib/firestoreDb";
 import { formatMoney } from "../lib/format";
+import { BELL_IN_EVENT } from "./layout/OrdersBell";
 import { CELEBRATE_EVENT, firstName, type CelebrateDetail, type Celebration as Row } from "../lib/celebrate";
 
 // Mounted once in the Layout. A new order I saved → the dialog with the sound
@@ -59,7 +60,24 @@ export default function Celebration() {
       const others = fresh.filter((r) => !forMe.includes(r));
       if (!others.length) return;
       setToasts((cur) => [...cur, ...others].slice(-3));
-      for (const r of others) window.setTimeout(() => setToasts((cur) => cur.filter((x) => x.id !== r.id)), 6500);
+      // After a few seconds each toast flies into the top bar's bell
+      // (layout/OrdersBell.tsx), which rings; without a bell it just goes.
+      for (const r of others)
+        window.setTimeout(() => {
+          const el = document.querySelector<HTMLElement>(`[data-toast="${r.id}"]`);
+          const bell = document.querySelector<HTMLElement>("[data-bell]");
+          const b = bell?.getBoundingClientRect();
+          if (el && b && b.width) {
+            const t = el.getBoundingClientRect();
+            el.classList.remove("modal-pop");
+            el.classList.add("toast-fly");
+            el.style.transform = `translate(${b.left + b.width / 2 - (t.left + t.width / 2)}px, ${b.top + b.height / 2 - (t.top + t.height / 2)}px) scale(0.05)`;
+          }
+          window.setTimeout(() => {
+            setToasts((cur) => cur.filter((x) => x.id !== r.id));
+            window.dispatchEvent(new Event(BELL_IN_EVENT));
+          }, el && b?.width ? 620 : 0);
+        }, 4000);
     });
   }, [me, myManagerId]);
 
@@ -121,7 +139,7 @@ export default function Celebration() {
       {toasts.length > 0 && (
         <div className="fixed right-3 top-3 z-[65] flex w-[340px] max-w-[calc(100vw-24px)] flex-col gap-2">
           {toasts.map((t) => (
-            <div key={t.id} className="modal-pop flex items-center gap-3 rounded-2xl border-l-4 border-emerald-500 bg-surface px-4 py-3 shadow-xl">
+            <div key={t.id} data-toast={t.id} className="modal-pop flex items-center gap-3 rounded-2xl border-l-4 border-emerald-500 bg-surface px-4 py-3 shadow-xl">
               <span className="text-3xl">🏆</span>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-ink-900">{firstName(t.manager_name) || "Jamoa"} yangi buyurtma oldi!</div>

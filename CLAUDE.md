@@ -930,6 +930,23 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   «now from the server» answer is metadata only and otherwise never arrives
   (the first real order was swallowed — owner: «zakaz kirgizdim, managerlarda
   ko'rinmadi», fixed the same day).
+- **Qo'ng'iroqcha (orders bell) — built 2026-11-30** (owner: «shuni bossak
+  bir kunlik hamma managerlarni zakazi ko'rinib, animatsiya bilan
+  qo'ng'iroqchadan chiqib, qaytib kirsin»; animation video approved; admin
+  at once, managers with the 19:00 release). `components/layout/
+  OrdersBell.tsx` replaces the top bar's dummy bell: reads `celebrations`
+  (staff read; one row per new real order) from Tashkent midnight
+  (`src/lib/orderBell.ts`: `bellSince`, `todayRows`, `bellSummary`,
+  `bellManagers`, `unseenCount`, `shortSum`); the panel (Bugungi
+  buyurtmalar: count + sum, manager chips, rows: manager, customer · order
+  no., sum, time; a row opens `/orders/{id}`) grows out of the bell and
+  shrinks back (index.css `.bell-open/.bell-closing`, rows `.bell-item`).
+  Red number = today's orders by others not yet seen (localStorage
+  `vp_bell_seen_{email}`), cleared on open. Celebration toasts now fly
+  into the bell after 4 s (`.toast-fly`, `[data-bell]`) and fire
+  `vp:bell-in` → the bell rings (`.bell-ring`, `.badge-bump`). Orders
+  entered before 27.11 (no celebrations row) and cancelled later still
+  show — the list is «what was taken today».
 - **Darslik → «🎬 Video darslar» — built 2026-11-27** (owner: «darsliklar
   bo'limiga video dars joylamoqchiman»; chose YouTube over uploading):
   `/darslik/video` (`darslik/VideoPage.tsx`, logic `src/lib/videoLessons.ts`,
