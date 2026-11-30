@@ -10,8 +10,17 @@ import type { AmoLeadBrief } from "./amoStats";
 // The server (meta-webhook/salesKpi.js) keeps kpi_sales/{YYYY-MM}_{id}
 // up to date with the sums as orders and payments are entered.
 
-export type SalesKpiSettings = { sales_rate: number; collect_rate: number; threshold: number };
-export const DEFAULT_SALES_KPI: SalesKpiSettings = { sales_rate: 7.5, collect_rate: 2, threshold: 80 };
+// task_free_months: months whose task condition counts as 100% for every
+// manager (2026-11, the owner: the tasks moved from amoCRM into the ERP at
+// the switchover pulled everyone's % down — «istisno qilib hamma managerni
+// bu oyni 100%lik qilib qo'y»). Set on KPI → Sozlamalar.
+export type SalesKpiSettings = { sales_rate: number; collect_rate: number; threshold: number; task_free_months?: string[] };
+export const DEFAULT_SALES_KPI: SalesKpiSettings = { sales_rate: 7.5, collect_rate: 2, threshold: 80, task_free_months: ["2026-11"] };
+
+export const isTaskFreeMonth = (month: string, s: Pick<SalesKpiSettings, "task_free_months">) => (s.task_free_months || []).includes(month);
+// The task % that counts: 100 in an exempt month, else the real one.
+export const countedTaskPct = (month: string, pct: number | null | undefined, s: Pick<SalesKpiSettings, "task_free_months">): number | null =>
+  isTaskFreeMonth(month, s) ? 100 : pct ?? null;
 
 export type SalesLine = { id: string; n: string; title: string; customer: string; total: number; date: string };
 export type PaymentLine = { id: string; order_id: string; n: string; amount: number; date: string };

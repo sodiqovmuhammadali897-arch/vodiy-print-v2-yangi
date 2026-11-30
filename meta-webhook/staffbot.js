@@ -16,7 +16,9 @@ const MODEL = process.env.ASSISTANT_MODEL || "claude-sonnet-5";
 const HISTORY_MS = 30 * 60 * 1000;
 const HISTORY_TURNS = 4;
 const PER_HOUR = 30;
-const KPI_DEFAULTS = { sales_rate: 7.5, collect_rate: 2, threshold: 80 };
+// task_free_months: months whose task condition counts as 100% for everyone
+// (as src/lib/salesKpi.ts; 2026-11 — the switchover's moved tasks).
+const KPI_DEFAULTS = { sales_rate: 7.5, collect_rate: 2, threshold: 80, task_free_months: ["2026-11"] };
 const TASK_LABEL = { new: "Yangi", in_progress: "Ishga olindi", done: "Bajarildi" };
 const PRIORITY = { high: "🔴 shoshilinch", normal: "", low: "past" };
 
@@ -218,7 +220,8 @@ const create = (db, { priceTools }) => {
         const lost = Math.max(0, days - present.length) * daily + present.reduce((a, r) => a + Math.min(daily, Math.max(0, Number(r.lateMinutes) || 0) + Math.max(0, Number(r.earlyLeaveMinutes) || 0)), 0);
         const att = norm > 0 ? round1(((norm - lost) / norm) * 100) : null;
         const amo = amoDocs.docs.map((d) => d.data()).find((a) => a.month === mon) || null;
-        const amoPct = amo && amo.pct !== null && amo.pct !== undefined ? amo.pct : null;
+        const taskFree = (cfg.task_free_months || []).includes(mon);
+        const amoPct = taskFree ? 100 : amo && amo.pct !== null && amo.pct !== undefined ? amo.pct : null;
         const ok = (att === null || att >= cfg.threshold) && (amoPct === null || amoPct >= cfg.threshold);
         const salesBonus = (sd.sales * salesRate) / 100;
         const collectBonus = (sd.collected * collectRate) / 100;
@@ -230,7 +233,7 @@ const create = (db, { priceTools }) => {
           kirim: money(sd.collected),
           kirim_bonusi: ok ? `${money(collectBonus)} (${collectRate}%)` : `0 — davomat yoki zadachalar ${cfg.threshold}% dan past (${money(collectBonus)} berilmaydi)`,
           davomat: att === null ? "hali hisob yo'q" : `${att}% (chegara ${cfg.threshold}%)`,
-          amocrm_zadachalar: amo ? (amoPct === null ? "bu oy muddati kelgan zadacha yo'q" : `${amoPct}% — ${amo.due} tadan ${amo.on_time} tasi vaqtida`) : erpMain ? "bu oy ERP zadachasi yo'q" : "amoCRM ulanmagan",
+          amocrm_zadachalar: taskFree ? "100% — bu oy zadachalar sharti istisno (hammaga 100%)" : amo ? (amoPct === null ? "bu oy muddati kelgan zadacha yo'q" : `${amoPct}% — ${amo.due} tadan ${amo.on_time} tasi vaqtida`) : erpMain ? "bu oy ERP zadachasi yo'q" : "amoCRM ulanmagan",
           mijozlar_qarzi: money(sd.debt || 0),
           jami_hozircha: money(salesBonus + (ok ? collectBonus : 0)),
         };

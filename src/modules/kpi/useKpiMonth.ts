@@ -5,7 +5,7 @@ import type { Staff } from "../../lib/permissions";
 import { getWorkSchedule, listPersonalSchedules } from "../../services/attendanceService";
 import { buildAnalytics, type StaffSummary } from "../../lib/attendanceAnalytics";
 import { dateCodeOf } from "../../utils/attendanceCalculations";
-import { computeKpi, DEFAULT_SALES_KPI, ratesFor, type AmoTaskDoc, type KpiMonth, type KpiResult, type Rates, type SalesKpiDoc, type SalesKpiSettings } from "../../lib/salesKpi";
+import { computeKpi, countedTaskPct, DEFAULT_SALES_KPI, isTaskFreeMonth, ratesFor, type AmoTaskDoc, type KpiMonth, type KpiResult, type Rates, type SalesKpiDoc, type SalesKpiSettings } from "../../lib/salesKpi";
 
 // One month of KPI, per manager: the server's live sums (kpi_sales), the
 // month's plan and rates, attendance worked out here, and the result. The
@@ -23,7 +23,9 @@ export type KpiRow = {
   attendance: StaffSummary | null;
   attendancePct: number | null;
   amo: AmoTaskDoc | null; // amoCRM tasks of the linked employee
-  amoPct: number | null;
+  amoPct: number | null; // what counts (100 in an exempt month)
+  taskFree: boolean; // the month's task condition is exempt (counts as 100%)
+  realTaskPct: number | null; // the tasks' real %, for reference
   result: KpiResult;
   frozen: boolean; // approved/paid: numbers come from the snapshot
   // Frozen, but the orders and payments of the month have changed since:
@@ -150,7 +152,8 @@ export function useKpiMonth(month: string, only: { managerId: string; email: str
         const attendancePct = month > today.slice(0, 7) ? null : attendance?.presencePct ?? null;
         const email = st?.email.toLowerCase() || "";
         const amo = st ? base.amo.find((a) => (base.taskSource === "amo" && st.amo_user_id && a.amo_user_id === Number(st.amo_user_id)) || (a.staff_email || "").toLowerCase() === email) || null : null;
-        const amoPct = amo?.pct ?? null;
+        const taskFree = isTaskFreeMonth(month, base.settings);
+        const amoPct = countedTaskPct(month, amo?.pct, base.settings);
         const snap = kpiMonth?.status !== "open" ? kpiMonth?.snapshot : null;
         const live = computeKpi({
           sales: s?.sales || 0,
@@ -185,6 +188,8 @@ export function useKpiMonth(month: string, only: { managerId: string; email: str
           attendancePct: snap ? snap.attendance_pct : attendancePct,
           amo,
           amoPct: snap ? snap.amo_pct : amoPct,
+          taskFree: !snap && taskFree,
+          realTaskPct: amo?.pct ?? null,
           result,
           frozen: !!snap,
           stale:

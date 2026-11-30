@@ -196,7 +196,7 @@ function Body({ row: r, month, threshold, all, setAll, taskLabel }: { row: KpiRo
         </Formula>
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <Condition ok={res.attendanceOk} value={r.staff ? pct(r.attendancePct) : "—"} label="Davomat" threshold={threshold} />
-          <Condition ok={res.amoOk} value={pct(r.amoPct)} label={taskLabel} threshold={threshold} muted={r.amoPct === null} />
+          <Condition ok={res.amoOk} value={pct(r.amoPct)} label={taskLabel} threshold={r.taskFree ? null : threshold} muted={r.amoPct === null} />
         </div>
         {(r.attendance || (r.amo && r.amo.due > 0)) && (
           <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
@@ -284,7 +284,7 @@ function Formula({ children }: { children: React.ReactNode }) {
   return <div className="mt-3 rounded-xl bg-ink-50 px-3 py-2.5 text-[13px] tabular-nums text-ink-700 dark:bg-ink-200/50">{children}</div>;
 }
 
-function Condition({ ok, value, label, threshold, muted }: { ok: boolean; value: string; label: string; threshold: number; muted?: boolean }) {
+function Condition({ ok, value, label, threshold, muted }: { ok: boolean; value: string; label: string; threshold: number | null; muted?: boolean }) {
   const cls = muted
     ? "bg-ink-50 text-ink-500 dark:bg-ink-200/50"
     : ok
@@ -296,7 +296,7 @@ function Condition({ ok, value, label, threshold, muted }: { ok: boolean; value:
       <div className="flex items-center gap-1 text-[11px] font-semibold">
         {label} {muted ? null : ok ? <Check className="h-3 w-3 shrink-0" /> : <X className="h-3 w-3 shrink-0" />}
       </div>
-      <div className="text-[11px] opacity-80">{muted ? "ma'lumot yo'q" : `kerak ${threshold}%`}</div>
+      <div className="text-[11px] opacity-80">{muted ? "ma'lumot yo'q" : threshold === null ? "bu oy istisno" : `kerak ${threshold}%`}</div>
     </div>
   );
 }

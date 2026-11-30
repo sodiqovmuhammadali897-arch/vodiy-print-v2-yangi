@@ -155,6 +155,14 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
     complete). Muhammadiyor's October has been recounted: approved, payout
     9 781 583, of which 1 148 183 was already paid. Nuriddin's and
     Muhammadali's October are still open.
+  - **Task exemption (2026-11-30, the owner: «zadachalarni berganingga
+    managerlarda zadacha foizni tushirib yuboribsan, istisno qilib hamma
+    managerni bu oyni 100%lik qilib qo'y»):** `kpi_settings/sales.
+    task_free_months` (default ["2026-11"] in `DEFAULT_SALES_KPI` and
+    staffbot's KPI_DEFAULTS) — in those months the task % counts as 100 for
+    everyone (`countedTaskPct`), attendance still counts. KPI cards say
+    «Vazifalar 100% · istisno» (real % in the tooltip); KPI → Sozlamalar has
+    the month's checkbox. Approving the month freezes 100 in the snapshot.
 - **Launch gates:** these went live on **2026-11-02**:
   - the recall lists (oldest first; since 2026-11-20 ONE AT A TIME — the
     owner: «bittadan bersin, qabul qilib gaplashsa keyingi mijozni ber»:

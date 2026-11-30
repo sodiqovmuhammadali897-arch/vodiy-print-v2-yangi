@@ -5,7 +5,7 @@ import { useAuth } from "../../lib/AuthContext";
 import { exportCsv } from "../../lib/exportCsv";
 import { currentMonth } from "../../lib/salesPeriod";
 import { canSeeOwnKpi } from "../../lib/permissions";
-import { canForecast, DEFAULT_SALES_KPI, forecastPayout, forecastSales, monthBefore, monthLabel, monthProgress, planState, rateLabel, short, so, type KpiMonth, type KpiSnapshot, type PlanState, type SalesKpiSettings } from "../../lib/salesKpi";
+import { canForecast, DEFAULT_SALES_KPI, forecastPayout, forecastSales, isTaskFreeMonth, monthBefore, monthLabel, monthProgress, planState, rateLabel, short, so, type KpiMonth, type KpiSnapshot, type PlanState, type SalesKpiSettings } from "../../lib/salesKpi";
 import { dateCodeOf } from "../../utils/attendanceCalculations";
 import Modal from "../../components/ui/Modal";
 import { useKpiMonth, type KpiRow } from "./useKpiMonth";
@@ -249,7 +249,7 @@ function KpiPage() {
         </>
       )}
 
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onSaved={reload} />
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} month={month} onSaved={reload} />
     </div>
   );
 }
@@ -378,7 +378,14 @@ function ManagerCard({
             profil bog'lanmagan
           </span>
         )}
-        {r.amoPct === null ? (
+        {r.taskFree ? (
+          <span
+            className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+            title={`Bu oy zadachalar sharti istisno — hammaga 100% hisoblanadi${r.realTaskPct !== null ? ` (haqiqiy: ${pct(r.realTaskPct)})` : ""}. KPI → Sozlamalar.`}
+          >
+            Vazifalar 100% · istisno
+          </span>
+        ) : r.amoPct === null ? (
           <span className="rounded-md bg-ink-100 px-2 py-0.5 dark:bg-ink-200/70 text-[11px] font-semibold text-ink-500" title={`amoCRM foydalanuvchisi tanlanmagan yoki bu oy vazifa yo'q (chegara ${threshold}%)`}>
             Vazifalar —
           </span>
@@ -441,14 +448,18 @@ function Tile({ label, value, hint, warn }: { label: string; value: string; hint
   );
 }
 
-function SettingsModal({ open, onClose, settings, onSaved }: { open: boolean; onClose: () => void; settings: SalesKpiSettings; onSaved: () => void }) {
+function SettingsModal({ open, onClose, settings, month, onSaved }: { open: boolean; onClose: () => void; settings: SalesKpiSettings; month: string; onSaved: () => void }) {
   const [draft, setDraft] = useState({ sales_rate: "", collect_rate: "", threshold: "" });
+  const [taskFree, setTaskFree] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastOpen, setLastOpen] = useState(false);
   if (open !== lastOpen) {
     setLastOpen(open);
-    if (open) setDraft({ sales_rate: String(settings.sales_rate).replace(".", ","), collect_rate: String(settings.collect_rate).replace(".", ","), threshold: String(settings.threshold) });
+    if (open) {
+      setDraft({ sales_rate: String(settings.sales_rate).replace(".", ","), collect_rate: String(settings.collect_rate).replace(".", ","), threshold: String(settings.threshold) });
+      setTaskFree(isTaskFreeMonth(month, settings));
+    }
   }
   const num = (v: string) => Number(v.replace(",", "."));
 
@@ -458,7 +469,9 @@ function SettingsModal({ open, onClose, settings, onSaved }: { open: boolean; on
     setSaving(true);
     setError(null);
     try {
-      await upsertOne("kpi_settings", "sales", { id: "sales", ...v, updatedAt: new Date().toISOString() });
+      const others = (settings.task_free_months || []).filter((m) => m !== month);
+      const task_free_months = (taskFree ? [...others, month] : others).sort();
+      await upsertOne("kpi_settings", "sales", { id: "sales", ...v, task_free_months, updatedAt: new Date().toISOString() });
       onSaved();
       onClose();
     } catch (e) {
@@ -503,6 +516,13 @@ function SettingsModal({ open, onClose, settings, onSaved }: { open: boolean; on
         {field("sales_rate", "Sotuvdan, % (aniq pul)", "Har bir kiritilgan buyurtma summasidan. Menejerga alohida foiz qo'yilmagan bo'lsa shu ishlaydi.")}
         {field("collect_rate", "Kirimdan, % (intizom bonusi)", "Shu oy kelgan puldan — davomat va amoCRM sharti bajarilsa.")}
         {field("threshold", "Shart chegarasi, %", "Davomat va amoCRM zadachalari shu foizdan past bo'lsa, kirim bonusi berilmaydi.")}
+        <label className="flex items-start gap-2.5 rounded-xl bg-ink-50 p-3 dark:bg-ink-800/40">
+          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={taskFree} onChange={(e) => setTaskFree(e.target.checked)} />
+          <span>
+            <span className="block text-sm font-semibold text-ink-900">{monthLabel(month)}: zadachalar sharti istisno</span>
+            <span className="block text-xs text-ink-500">Belgilansa, shu oy hamma menejerning zadacha foizi 100% hisoblanadi (davomat sharti qoladi).</span>
+          </span>
+        </label>
         {error && <div className="text-sm font-semibold text-rose-600">{error}</div>}
       </div>
     </Modal>
