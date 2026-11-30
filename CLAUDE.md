@@ -925,7 +925,11 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   stamps `created_at` hours ahead, so «since I opened the page» held for
   hours. Now `firestoreDb.subscribeNewSince` (last 12 h; skips cache
   answers and the first server answer, then only `added` changes) — each
-  celebration pops up once, for orders added while the page is open.
+  celebration pops up once, for orders added while the page is open. It
+  listens with `includeMetadataChanges: true`: with the persistent cache the
+  «now from the server» answer is metadata only and otherwise never arrives
+  (the first real order was swallowed — owner: «zakaz kirgizdim, managerlarda
+  ko'rinmadi», fixed the same day).
 - **Darslik → «🎬 Video darslar» — built 2026-11-27** (owner: «darsliklar
   bo'limiga video dars joylamoqchiman»; chose YouTube over uploading):
   `/darslik/video` (`darslik/VideoPage.tsx`, logic `src/lib/videoLessons.ts`,

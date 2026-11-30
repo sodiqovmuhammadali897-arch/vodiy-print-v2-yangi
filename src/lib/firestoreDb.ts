@@ -295,9 +295,13 @@ export const subscribeSince = <T>(name: string, field: string, from: string, onD
 // Only documents added after the listener is ready: the first answer from
 // the server (and any answer from the local cache) is taken as «already
 // there». Used where something must pop up once (Celebration).
+// includeMetadataChanges: with the persistent cache the first answer comes
+// from the cache, and when the server has nothing new the «now from the
+// server» answer is metadata only — without this flag it never arrives, and
+// the next real order was swallowed as the first answer (2026-11-30).
 export const subscribeNewSince = <T>(name: string, field: string, from: string, onNew: (rows: WithId<T>[]) => void): Unsubscribe => {
   let ready = false;
-  return onSnapshot(query(collection(db, name), where(field, ">=", from)), (snap) => {
+  return onSnapshot(query(collection(db, name), where(field, ">=", from)), { includeMetadataChanges: true }, (snap) => {
     if (snap.metadata.fromCache) return;
     if (!ready) {
       ready = true;
