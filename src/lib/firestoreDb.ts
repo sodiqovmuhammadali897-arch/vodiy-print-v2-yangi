@@ -292,6 +292,22 @@ export const subscribeWhere = <T>(
 export const subscribeSince = <T>(name: string, field: string, from: string, onData: (rows: WithId<T>[]) => void): Unsubscribe =>
   onSnapshot(query(collection(db, name), where(field, ">=", from)), (snap) => onData(snap.docs.map((d) => mapDoc<T>(d))));
 
+// Only documents added after the listener is ready: the first answer from
+// the server (and any answer from the local cache) is taken as «already
+// there». Used where something must pop up once (Celebration).
+export const subscribeNewSince = <T>(name: string, field: string, from: string, onNew: (rows: WithId<T>[]) => void): Unsubscribe => {
+  let ready = false;
+  return onSnapshot(query(collection(db, name), where(field, ">=", from)), (snap) => {
+    if (snap.metadata.fromCache) return;
+    if (!ready) {
+      ready = true;
+      return;
+    }
+    const added = snap.docChanges().filter((c) => c.type === "added").map((c) => mapDoc<T>(c.doc));
+    if (added.length) onNew(added);
+  });
+};
+
 export const subscribeOne = <T>(
   name: string,
   id: string,

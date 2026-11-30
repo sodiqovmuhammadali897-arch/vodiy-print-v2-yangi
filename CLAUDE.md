@@ -920,6 +920,12 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   manager_name (`orderManagerOf`); `celebrations` rows now carry
   `manager_id`, `kpi`, `rate_pct`, and that manager gets the full
   «Tabriklayman» dialog with the sound even when someone else typed it.
+  **2026-11-30 fix** (owner: «har safar boshqattan kirilsa qayta chiqyapti»):
+  toasts came back on every visit — a computer with a wrong clock/time zone
+  stamps `created_at` hours ahead, so «since I opened the page» held for
+  hours. Now `firestoreDb.subscribeNewSince` (last 12 h; skips cache
+  answers and the first server answer, then only `added` changes) — each
+  celebration pops up once, for orders added while the page is open.
 - **Darslik → «🎬 Video darslar» — built 2026-11-27** (owner: «darsliklar
   bo'limiga video dars joylamoqchiman»; chose YouTube over uploading):
   `/darslik/video` (`darslik/VideoPage.tsx`, logic `src/lib/videoLessons.ts`,

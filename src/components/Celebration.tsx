@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "../lib/AuthContext";
-import { subscribeSince } from "../lib/firestoreDb";
+import { subscribeNewSince } from "../lib/firestoreDb";
 import { formatMoney } from "../lib/format";
-import { CELEBRATE_EVENT, firstName, isFresh, type CelebrateDetail, type Celebration as Row } from "../lib/celebrate";
+import { CELEBRATE_EVENT, firstName, type CelebrateDetail, type Celebration as Row } from "../lib/celebrate";
 
 // Mounted once in the Layout. A new order I saved → the dialog with the sound
 // and confetti (window event from the order wizard); one typed by someone
@@ -17,7 +17,13 @@ export default function Celebration() {
   const myManagerId = staff?.report_manager_id || "";
   const [mine, setMine] = useState<CelebrateDetail | null>(null);
   const [toasts, setToasts] = useState<(Row & { id: string })[]>([]);
-  const since = useRef(new Date().toISOString());
+  // Not «created after I opened the page» by the clock: a computer whose clock
+  // or time zone is wrong stamps its orders hours ahead, and they came back on
+  // every visit (2026-11-30, «har safar boshqattan kirilsa qayta chiqyapti»).
+  // So the last 12 hours are listened to, what the server already has when
+  // the page opens counts as seen, and only orders added after that are
+  // shown — once (lib/firestoreDb subscribeNewSince).
+  const since = useRef(new Date(Date.now() - 12 * 3600e3).toISOString());
   const seen = useRef(new Set<string>());
 
   const show = (d: CelebrateDetail) => {
@@ -42,8 +48,8 @@ export default function Celebration() {
 
   useEffect(() => {
     if (!me) return;
-    return subscribeSince<Row>("celebrations", "created_at", since.current, (rows) => {
-      const fresh = rows.filter((r) => isFresh(r, since.current) && !seen.current.has(r.id) && String(r.created_by_email).toLowerCase() !== me);
+    return subscribeNewSince<Row>("celebrations", "created_at", since.current, (rows) => {
+      const fresh = rows.filter((r) => !seen.current.has(r.id) && String(r.created_by_email).toLowerCase() !== me);
       if (!fresh.length) return;
       for (const r of fresh) seen.current.add(r.id);
       // An order typed for me by someone else (the owner): my full dialog.
