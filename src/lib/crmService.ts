@@ -102,6 +102,7 @@ export async function addLeadTask(
   time: string,
   note: string,
   actor: Actor,
+  images: string[] = [],
 ): Promise<void> {
   await insertOne("lead_tasks", {
     lead_id: lead.id,
@@ -114,8 +115,9 @@ export async function addLeadTask(
     note,
     status: "open",
     completed_at: null,
+    ...(images.length ? { images } : {}),
   });
-  await logLeadActivity(lead.id, `Zadacha qo'yildi: ${taskTypeInfo(type).label} — ${date}${time ? " " + time : ""}${note ? ` (${note})` : ""}`, actor.email, actor.name);
+  await logLeadActivity(lead.id, `Zadacha qo'yildi: ${taskTypeInfo(type).label} — ${date}${time ? " " + time : ""}${note ? ` (${note})` : ""}`, actor.email, actor.name, images);
 }
 
 // The same rule as meta-webhook/erpTasks.js missedOnMove.
@@ -142,9 +144,9 @@ export async function completeLeadTask(task: LeadTask, result: string, actor: Ac
   await logLeadActivity(task.lead_id, `Zadacha bajarildi: ${taskTypeInfo(task.type).label} — natija: ${r}`, actor.email, actor.name);
 }
 
-export async function addLeadNote(leadId: string, text: string, actor: Actor): Promise<void> {
-  if (!text.trim()) return;
-  await logLeadActivity(leadId, text.trim(), actor.email, actor.name);
+export async function addLeadNote(leadId: string, text: string, actor: Actor, images: string[] = []): Promise<void> {
+  if (!text.trim() && !images.length) return;
+  await logLeadActivity(leadId, text.trim(), actor.email, actor.name, images);
 }
 
 export async function markCrmLost(lead: Lead, reason: string, comment: string, openTasks: LeadTask[], actor: Actor): Promise<void> {

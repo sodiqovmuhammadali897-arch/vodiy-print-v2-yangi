@@ -44,6 +44,7 @@ import LostModal from "./LostModal";
 import { TaskRow } from "./TaskList";
 import { useCrmOpen } from "./crmOpen";
 import { useSalesFon } from "../SalesFon";
+import { ImageAttachBar, ImageThumbs, useImageAttach } from "./ImageAttach";
 import { useBaseOf } from "./useBase";
 import { History } from "./BasePage";
 import CustomerPanel from "./CustomerPanel";
@@ -95,6 +96,8 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
   const [msg, setMsg] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
   const [note, setNote] = useState("");
+  const noteImgs = useImageAttach();
+  const taskImgs = useImageAttach();
   const [nt, setNt] = useState({
     type: "call",
     date: tashToday(),
@@ -509,23 +512,28 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
           <div className="flex gap-2">
             <textarea
               className="input min-h-[52px] flex-1"
-              placeholder="Izoh yozing…"
+              placeholder="Izoh yozing… (rasmni Ctrl+V bilan qo'shsa bo'ladi)"
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              onPaste={noteImgs.onPaste}
             />
             <button
               type="button"
               className="btn-primary self-end"
-              disabled={busy || !note.trim()}
+              disabled={busy || noteImgs.busy || (!note.trim() && !noteImgs.images.length)}
               onClick={() =>
                 void run(async () => {
-                  await addLeadNote(lead.id, note, actor);
+                  await addLeadNote(lead.id, note, actor, noteImgs.images);
                   setNote("");
+                  noteImgs.reset();
                 })
               }
             >
               Qo'shish
             </button>
+          </div>
+          <div className="mt-1.5">
+            <ImageAttachBar s={noteImgs} />
           </div>
           <div className="mt-3 divide-y divide-ink-100">
             {timeline.map((a) => (
@@ -540,6 +548,7 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
                     {formatDateTime(a.created_at)} · {a.actor_name}
                   </span>
                 </div>
+                <ImageThumbs images={a.images} />
                 {a.kind === "call" && a.call_recording_url && (
                   <audio
                     controls
@@ -607,15 +616,17 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
                 </div>
                 <input
                   className="input py-1.5"
-                  placeholder="Nima qilish kerak (ixtiyoriy)"
+                  placeholder="Nima qilish kerak (ixtiyoriy) — rasm uchun Ctrl+V"
                   value={nt.note}
                   onChange={(e) => setNt({ ...nt, note: e.target.value })}
+                  onPaste={taskImgs.onPaste}
                 />
+                <ImageAttachBar s={taskImgs} />
                 <div className="flex gap-2">
                   <button
                     type="button"
                     className="btn-primary flex-1 py-1.5"
-                    disabled={busy || !nt.date}
+                    disabled={busy || taskImgs.busy || !nt.date}
                     onClick={() =>
                       void run(async () => {
                         await addLeadTask(
@@ -625,7 +636,9 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
                           nt.time,
                           nt.note.trim(),
                           actor,
+                          taskImgs.images,
                         );
+                        taskImgs.reset();
                         setAddingTask(false);
                         setNt({
                           type: "call",

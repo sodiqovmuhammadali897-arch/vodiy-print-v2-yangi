@@ -888,6 +888,7 @@ export type LeadTask = {
   cancelled?: boolean;
   amo_task_id?: number;
   missed_at?: string;
+  images?: string[];
 };
 
 // Auto-written, never edited by hand — the lead's "Faoliyat" timeline.
@@ -905,6 +906,8 @@ export type LeadActivity = {
   call_answered?: boolean;
   call_duration_seconds?: number;
   call_recording_url?: string;
+  // Pictures put on a note or a task (Ctrl+V or upload; lib/offerPhoto.ts).
+  images?: string[];
 };
 
 // Full telephony log written by the Mois Zvonki webhook (VPS service,

@@ -27,7 +27,8 @@ function sniff(buf) {
   return null;
 }
 
-const canUpload = (who) => Boolean(who && (who.role === "admin" || who.staff?.permissions?.proposals?.edit || who.staff?.permissions?.orders?.edit));
+// Offers (proposals/orders) and, since 2026-11-30, lead notes and tasks (leads).
+const canUpload = (who) => Boolean(who && (who.role === "admin" || ['proposals', 'orders', 'leads'].some((k) => who.staff?.permissions?.[k]?.edit)));
 
 // The auth helper loads firebase-admin, so it is required only when used.
 const staffFromRequest = (db, req) => require("./auth").staffFromRequest(db, req);

@@ -20,6 +20,8 @@ describe("offer photos — server", () => {
     expect(P.canUpload({ role: "admin" })).toBe(true);
     expect(P.canUpload({ role: "staff", staff: { permissions: { proposals: { edit: true } } } })).toBe(true);
     expect(P.canUpload({ role: "staff", staff: { permissions: {} } })).toBe(false);
+    expect(P.canUpload({ role: "staff", staff: { permissions: { leads: { edit: true } } } })).toBe(true);
+    expect(P.canUpload({ role: "staff", staff: { permissions: { leads: { view: true } } } })).toBe(false);
     expect(P.canUpload(null)).toBe(false);
   });
 

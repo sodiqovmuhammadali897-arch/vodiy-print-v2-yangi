@@ -641,6 +641,14 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   «✅ Qabul qilindi — … qo'ng'iroqda gaplashildi» to the timeline and edits
   the lead's Telegram «Qabul qildim» messages (`leadClaim.markTaken`).
   Outgoing calls to a number with no open lead still open no lead.
+  **Pictures on notes and tasks — 2026-11-30** (owner, with amoCRM's note
+  carrying a screenshot: «zadacha qo'yishga rasm qo'shishni ham qo'sh, Ctrl+V
+  yoki yuklasa»): `crm/ImageAttach.tsx` (`useImageAttach` + «📎 Rasm» bar +
+  `ImageThumbs`) on the lead card's «Izoh yozing…» and the new-task form —
+  Ctrl+V in the field or pick files (several); uploaded as they are through
+  `/webhooks/photo` (photos.js now also lets `leads` editors upload).
+  `lead_activities.images` / `lead_tasks.images` = links; the timeline and
+  task rows show thumbnails (click = full picture). A note may be pictures only.
 - **Step 4 — built 2026-11-26** (owner: «4-qadamni boshla»):
   - **Tahlil → «ERP tahlili»** (first tab; amoCRM tabs renamed «(amo)»):
     `src/lib/crmAnalysis.ts` + `crm/CrmAnalysis.tsx` — the period's lead

@@ -5,6 +5,7 @@ import { CheckCircle2, Clock } from "lucide-react";
 import { TASK_COLUMNS, dueLabel, snoozeSlot, taskColumn, taskDueAt, taskTypeInfo } from "../../../lib/crm";
 import { completeLeadTask, moveLeadTask, type Actor } from "../../../lib/crmService";
 import type { Lead, LeadTask } from "../../../lib/types";
+import { ImageThumbs } from "./ImageAttach";
 
 // Zadachalar (step 3, 2026-11-26): open lead tasks in four columns like
 // amoCRM — Muddati o'tgan · Bugun · Ertaga · Keyinroq. «Bajarildi» asks what
@@ -161,6 +162,7 @@ export function TaskRow({ task, lead, actor, late, compact, card }: { task: Lead
         )}
         {lead?.phone && <div className="text-xs tabular-nums text-ink-500">{lead.phone}</div>}
         {task.note && <div className="mt-1 text-xs text-ink-600">{task.note}</div>}
+        <ImageThumbs images={task.images} size="sm" />
         <div className="mt-1 text-[11px] text-ink-400">{task.assigned_to_name || "biriktirilmagan"}</div>
         {actions}
         {moveRow}
@@ -185,6 +187,7 @@ export function TaskRow({ task, lead, actor, late, compact, card }: { task: Lead
         {actions}
       </div>
       {task.note && <div className="mt-0.5 text-sm text-ink-600">{task.note}</div>}
+      <ImageThumbs images={task.images} size="sm" />
       {moveRow}
       {closeForm}
       {error && <div className="mt-1 text-xs text-rose-600">{error}</div>}
