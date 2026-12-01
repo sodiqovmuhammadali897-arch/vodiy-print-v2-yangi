@@ -71,9 +71,12 @@ export function useKpiMonth(month: string, only: { managerId: string; email: str
       try {
         const from = `${month}-01`;
         const to = monthEnd(month);
-        // Tasks are checked only from the ERP (2026-12-01, the owner: «tizim
-        // vazifalar tekshiruvini faqat ERP bo'yicha olinsin, amo emas»).
-        const taskSource = "erp" as "amo" | "erp";
+        // Tasks are checked only from the ERP from 2026-12-01 19:00 Tashkent
+        // (the owner: «tizim vazifalar tekshiruvini faqat ERP bo'yicha
+        // olinsin, amo emas» — «19:00dan keyin»); before that the old switch.
+        const erpOnly = Date.now() >= Date.parse("2026-12-01T19:00:00+05:00");
+        const crmSettings = erpOnly ? null : await getOne<{ id: string; task_source?: string }>("crm_settings", "main").catch(() => null);
+        const taskSource: "amo" | "erp" = erpOnly || crmSettings?.task_source === "erp" ? "erp" : "amo";
         const taskCol = taskSource === "erp" ? "erp_tasks" : "amo_tasks";
         const [managers, staff, months, settings, attendance, leaves, holidays, general, personal, amo] = await Promise.all([
           only ? getOne<Manager>("managers", only.managerId).then((m) => (m ? [m] : [])) : listAll<Manager>("managers"),

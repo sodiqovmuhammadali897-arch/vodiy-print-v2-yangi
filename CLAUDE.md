@@ -723,8 +723,8 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   markCrmLost (older ones fall back to updated_at). staffbot's KPI answer
   and bonus.js read/say «zadachalar» from the main system.
   - **2026-12-01 — the ERP is the ONLY task system** (owner: «tizim
-    vazifalar tekshiruvini faqat ERP bo'yicha olinsin, amo emas»): the code
-    no longer reads `task_source` — useKpiMonth, staffbot, erpTasks
+    vazifalar tekshiruvini faqat ERP bo'yicha olinsin, amo emas»; «19:00dan keyin»): from
+    2026-12-01 19:00 Tashkent the code no longer reads `task_source` — useKpiMonth, staffbot, erpTasks
     `erpIsMain` and amocrm.js `erpIsMain` are fixed to the ERP; the
     SwitchCard shows «Asosiy tizim: ERP» with no way back; amoCRM sends no
     task reminders or deal alerts; the amoCRM sync itself still runs until

@@ -187,6 +187,8 @@ const SLOTS = [
   { key: "evening", from: "18:00", to: "20:00" },
 ];
 
+const ERP_ONLY_FROM = Date.parse("2026-12-01T19:00:00+05:00");
+
 const create = (db, { telegram = null } = {}) => {
   let mainAt = 0;
   let main = false;
@@ -194,9 +196,10 @@ const create = (db, { telegram = null } = {}) => {
   const erpIsMain = async () => {
     if (Date.now() - mainAt < 60e3) return main;
     const d = (await db.collection("crm_settings").doc("main").get()).data() || {};
-    // Always the ERP since 2026-12-01 (the owner: «vazifalar tekshiruvini
-    // faqat ERP bo'yicha olinsin, amo emas») — task_source is no longer read.
-    main = true;
+    // Always the ERP from 2026-12-01 19:00 Tashkent (the owner: «vazifalar
+    // tekshiruvini faqat ERP bo'yicha olinsin, amo emas» — «19:00dan keyin»);
+    // before that the old switch (task_source).
+    main = Date.now() >= ERP_ONLY_FROM || d.task_source === "erp";
     require("./leadTaskBot").setTaskTypes(d.task_types);
     mainAt = Date.now();
     return main;

@@ -188,8 +188,8 @@ const create = (db, { priceTools }) => {
         const mon = todayCode().slice(0, 7);
         const id = `${mon}_${s.report_manager_id}`;
         // The task condition's system: amoCRM, or the ERP once it is main (erpTasks.js).
-        // Tasks are checked only from the ERP (2026-12-01, the owner).
-        const erpMain = true;
+        // Tasks are checked only from the ERP from 2026-12-01 19:00 (the owner).
+        const erpMain = Date.now() >= Date.parse("2026-12-01T19:00:00+05:00") || ((await db.collection("crm_settings").doc("main").get().catch(() => null))?.data?.() || {}).task_source === "erp";
         const [salesDoc, monthDoc, mgrDoc, settingsDoc, sched, rows, amoDocs] = await Promise.all([
           db.collection("kpi_sales").doc(id).get(),
           db.collection("kpi_months").doc(id).get(),
