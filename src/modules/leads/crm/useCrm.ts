@@ -1,3 +1,4 @@
+import { isSeller } from "../../../lib/staffPosition";
 import { useEffect, useMemo, useState } from "react";
 import { listAll, subscribeAll, subscribeOne, subscribeWhere } from "../../../lib/firestoreDb";
 import { applyCrmSettings, type CrmSettingsDoc } from "../../../lib/crmSettings";
@@ -52,11 +53,13 @@ export function useCrm(enabled = true) {
   }, [auth.isAdmin, email, enabled]);
 
   const actor: Actor = useMemo(() => ({ email, name: auth.staff?.full_name || email }), [email, auth.staff?.full_name]);
-  // Who can own a lead: sellers (linked to Managerlar or allowed to edit leads).
+  // Who can own a lead: the sales managers (lib/staffPosition.ts isSeller —
+  // «Lavozim: Sotuv menejeri», or, with no position set, linked to
+  // Managerlar or allowed to edit leads).
   const sellers = useMemo(
     () =>
       staff
-        .filter((s) => s.report_manager_id || s.permissions?.leads?.edit)
+        .filter(isSeller)
         .map((s) => ({ email: s.email.toLowerCase(), name: s.full_name || s.email, managerId: s.report_manager_id || "" }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     [staff],

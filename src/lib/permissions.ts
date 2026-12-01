@@ -62,6 +62,8 @@ export type Staff = {
   // The employee's Mois Zvonki account, when it isn't their ERP login
   // (meta-webhook/server.js gives a call's new lead to this person).
   moizvonki_email?: string;
+  // Lavozim (lib/staffPosition.ts): only «sales» shows in the sales lists.
+  position?: import("./staffPosition").StaffPosition | null;
   telegram_chat_id?: number | null;
   telegram_linked_at?: string | null;
 };

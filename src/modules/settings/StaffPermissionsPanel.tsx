@@ -1,3 +1,4 @@
+import { STAFF_POSITIONS, positionLabel, type StaffPosition } from "../../lib/staffPosition";
 import { BOT_TASK_ROWS, botTasksOf, type BotTasks } from "../../lib/botTasks";
 import { useEffect, useState } from "react";
 import { Users, Plus, Pencil, Trash2, ShieldCheck } from "lucide-react";
@@ -110,7 +111,14 @@ export default function StaffPermissionsPanel() {
                     <td className="table-td font-medium text-ink-800">
                       {s.email}
                     </td>
-                    <td className="table-td">{s.full_name || "-"}</td>
+                    <td className="table-td">
+                      {s.full_name || "-"}
+                      {s.position ? (
+                        <span className={`chip ml-1.5 ${s.position === "sales" ? "bg-emerald-100 text-emerald-700" : "bg-ink-100 text-ink-600"}`}>{positionLabel(s.position)}</span>
+                      ) : (
+                        <span className="chip ml-1.5 bg-amber-50 text-amber-700" title="Lavozim tanlanmagan">lavozim?</span>
+                      )}
+                    </td>
                     <td className="table-td">
                       {s.role === "admin" ? (
                         <span className="chip inline-flex items-center gap-1 bg-amber-100 text-amber-800">
@@ -202,6 +210,7 @@ function StaffFormModal({ open, onClose, staff, managers, onSaved }: FormProps) 
   const [botTasks, setBotTasks] = useState<BotTasks>(botTasksOf(null));
   const [amoUserId, setAmoUserId] = useState("");
   const [mzEmail, setMzEmail] = useState("");
+  const [position, setPosition] = useState<StaffPosition | "">("");
   const [amoUsers, setAmoUsers] = useState<{ id: number; name: string }[]>([]);
   useEffect(() => {
     if (!open) return;
@@ -229,6 +238,7 @@ function StaffFormModal({ open, onClose, staff, managers, onSaved }: FormProps) 
       setBotTasks(botTasksOf(staff));
       setAmoUserId(staff.amo_user_id ? String(staff.amo_user_id) : "");
       setMzEmail(staff.moizvonki_email || "");
+      setPosition(staff.position || "");
     } else {
       setEmail("");
       setFullName("");
@@ -242,6 +252,7 @@ function StaffFormModal({ open, onClose, staff, managers, onSaved }: FormProps) 
       setBotTasks(botTasksOf(null));
       setAmoUserId("");
       setMzEmail("");
+      setPosition("");
     }
     setError(null);
   }, [staff, open]);
@@ -281,6 +292,7 @@ function StaffFormModal({ open, onClose, staff, managers, onSaved }: FormProps) 
         bot_tasks: botTasks,
         amo_user_id: amoUserId ? Number(amoUserId) : null,
         moizvonki_email: mzEmail.trim().toLowerCase(),
+        position: position || null,
       });
       setSaving(false);
       onSaved();
@@ -335,6 +347,24 @@ function StaffFormModal({ open, onClose, staff, managers, onSaved }: FormProps) 
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
           />
+        </div>
+        <div className="md:col-span-2">
+          <label className="label">Lavozim</label>
+          <div className="flex flex-wrap gap-1.5">
+            {STAFF_POSITIONS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => setPosition(p.key)}
+                className={`rounded-full px-3 py-1.5 text-sm font-medium ${position === p.key ? "bg-ink-900 text-white dark:bg-white dark:text-ink-900" : "bg-ink-100 text-ink-700 dark:bg-ink-800/60"}`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-ink-500">
+            Sotuv bo'limidagi menejerlar ro'yxatlarida faqat «Sotuv menejeri» ko'rinadi.{!position ? " Tanlanmagan — hozircha eski qoida bo'yicha (Manager profili yoki Sotuv bo'limini tahrirlash ruxsati)." : ""}
+          </p>
         </div>
         <div>
           <label className="label">Telefon (davomat SMS uchun)</label>

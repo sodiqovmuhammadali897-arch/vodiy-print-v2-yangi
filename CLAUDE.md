@@ -961,6 +961,14 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   `vp:bell-in` → the bell rings (`.bell-ring`, `.badge-bump`). Orders
   entered before 27.11 (no celebrations row) and cancelled later still
   show — the list is «what was taken today».
+- **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
+  showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
+  sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar
+  form «Lavozim» chips → `staff.position` (sales | production | designer |
+  printer | other; `src/lib/staffPosition.ts`). `useCrm` sellers =
+  `isSeller`: a set position must be «sales»; no position = the old rule
+  (report_manager_id or leads edit). The staff table shows the position
+  chip («lavozim?» when unset). The owner marks each person.
 - **Darslik → «🎬 Video darslar» — built 2026-11-27** (owner: «darsliklar
   bo'limiga video dars joylamoqchiman»; chose YouTube over uploading):
   `/darslik/video` (`darslik/VideoPage.tsx`, logic `src/lib/videoLessons.ts`,
