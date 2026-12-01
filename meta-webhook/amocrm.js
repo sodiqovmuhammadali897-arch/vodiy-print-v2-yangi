@@ -575,7 +575,9 @@ const create = (db, { subdomain = process.env.AMO_SUBDOMAIN, token = process.env
   const erpIsMain = async () => {
     if (Date.now() - erpMainAt < 60e3) return erpMain;
     erpMainAt = Date.now();
-    erpMain = ((await db.collection("crm_settings").doc("main").get().catch(() => null))?.data?.() || {}).task_source === "erp";
+    // The ERP is the only task system since 2026-12-01 (the owner): amoCRM
+    // sends no task reminders or deal alerts of its own.
+    erpMain = true;
     return erpMain;
   };
 

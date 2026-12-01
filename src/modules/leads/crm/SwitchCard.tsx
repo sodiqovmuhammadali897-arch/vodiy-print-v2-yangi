@@ -17,7 +17,9 @@ const pct = (x: number | null | undefined) => (x === null || x === undefined ? "
 export default function SwitchCard({ crm }: { crm: CrmData }) {
   const auth = useAuth();
   const month = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 7);
-  const [source, setSource] = useState<"amo" | "erp" | null>(null);
+  // The ERP is the only task system since 2026-12-01 (the owner: «tizim
+  // vazifalar tekshiruvini faqat ERP bo'yicha olinsin, amo emas»).
+  const source = "erp" as const;
   const [amo, setAmo] = useState<AmoTaskDoc[] | null>(null);
   const [erp, setErp] = useState<AmoTaskDoc[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,6 @@ export default function SwitchCard({ crm }: { crm: CrmData }) {
   useEffect(
     () =>
       subscribeOne<{ task_source?: string; amo_sync?: boolean }>("crm_settings", "main", (d) => {
-        setSource(d?.task_source === "erp" ? "erp" : "amo");
         setAmoSync(d?.amo_sync !== false);
         setTarget(String((d as { talk_target_min?: number } | null)?.talk_target_min || 60));
       }),
@@ -50,23 +51,6 @@ export default function SwitchCard({ crm }: { crm: CrmData }) {
     return [...by.values()].filter((r) => r.amo || r.erp).sort((a, b) => a.name.localeCompare(b.name));
   }, [crm.sellers, amo, erp]);
   const openLeads = (email: string) => (crm.leads || []).filter((l) => l.assigned_to_email === email && l.status !== "lost" && !l.converted_order_id).length;
-
-  const flip = async () => {
-    const next = source === "erp" ? "amo" : "erp";
-    const text =
-      next === "erp"
-        ? "ERP asosiy tizim bo'lsinmi?\n\n• KPI'dagi zadacha sharti ERP zadachalaridan hisoblanadi;\n• 09:00, 10:00, 15:00, 18:00 Telegram xabarlari ERP'dan boradi, amoCRM'niki to'xtaydi.\n\namoCRM'ning o'zi ishlayveradi, ma'lumot o'chmaydi. Istalgan payt qaytarish mumkin."
-        : "amoCRM'ga qaytarilsinmi? KPI sharti va kunlik xabarlar yana amoCRM'dan bo'ladi.";
-    if (!window.confirm(text)) return;
-    setBusy(true);
-    try {
-      // Back to amoCRM: its sync must run again too.
-      await upsertOne("crm_settings", "main", { task_source: next, task_source_by: auth.staff?.full_name || crm.email, task_source_at: new Date().toISOString(), ...(next === "amo" ? { amo_sync: true } : {}) });
-    } catch (e) {
-      window.alert(e instanceof Error ? e.message : "Bo'lmadi");
-    }
-    setBusy(false);
-  };
 
   const toggleSync = async () => {
     const next = !amoSync;
@@ -94,12 +78,9 @@ export default function SwitchCard({ crm }: { crm: CrmData }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="text-[10.5px] font-bold uppercase tracking-wide text-ink-500">Asosiy tizim</div>
-          <div className="font-display text-xl font-extrabold text-ink-900">{source === null ? "…" : source === "erp" ? "ERP" : "amoCRM"}</div>
-          <div className="text-xs text-ink-500">KPI'dagi zadacha sharti va 09:00 · 10:00 · 15:00 · 18:00 Telegram xabarlari shu tizimdan olinadi.</div>
+          <div className="font-display text-xl font-extrabold text-ink-900">ERP</div>
+          <div className="text-xs text-ink-500">Zadachalar tekshiruvi faqat ERP'dan: KPI'dagi zadacha sharti va 09:00 · 10:00 · 15:00 · 18:00 Telegram xabarlari. amoCRM zadachalari hisobga olinmaydi.</div>
         </div>
-        <button type="button" disabled={busy || source === null} onClick={() => void flip()} className={source === "erp" ? "btn-secondary" : "btn-primary"}>
-          {source === "erp" ? "amoCRM'ga qaytarish" : "ERP'ni asosiy qilish"}
-        </button>
       </div>
 
       {/* Step 6: the amoCRM sync off — only once the ERP is main. */}

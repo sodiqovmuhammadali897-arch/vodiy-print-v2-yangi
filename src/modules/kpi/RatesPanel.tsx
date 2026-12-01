@@ -110,7 +110,7 @@ export default function RatesPanel({ row, month, threshold, onSave }: { row: Kpi
           <b className={`text-right ${r.eligible ? "text-ink-900" : "text-rose-600 line-through"}`}>{so(r.collectPotential)}</b>
           {!r.eligible && (
             <span className="col-span-2 text-xs text-rose-600">
-              Kirim bonusi berilmaydi: {[!r.attendanceOk && (row.staff ? "davomat" : "xodim profili bog'lanmagan"), !r.amoOk && "amoCRM zadachalar"].filter(Boolean).join(", ")} {row.staff ? `${threshold}% dan past` : ""}
+              Kirim bonusi berilmaydi: {[!r.attendanceOk && (row.staff ? "davomat" : "xodim profili bog'lanmagan"), !r.amoOk && "ERP zadachalar"].filter(Boolean).join(", ")} {row.staff ? `${threshold}% dan past` : ""}
             </span>
           )}
           <span className="border-t border-brand-100 pt-2 font-bold text-ink-900 dark:border-brand-800">To'lanadi</span>

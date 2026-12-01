@@ -71,9 +71,9 @@ export function useKpiMonth(month: string, only: { managerId: string; email: str
       try {
         const from = `${month}-01`;
         const to = monthEnd(month);
-        // Which system's tasks count (Sotuv bo'limi step 5, crm_settings/main.task_source).
-        const crmSettings = await getOne<{ id: string; task_source?: string }>("crm_settings", "main").catch(() => null);
-        const taskSource: "amo" | "erp" = crmSettings?.task_source === "erp" ? "erp" : "amo";
+        // Tasks are checked only from the ERP (2026-12-01, the owner: «tizim
+        // vazifalar tekshiruvini faqat ERP bo'yicha olinsin, amo emas»).
+        const taskSource = "erp" as "amo" | "erp";
         const taskCol = taskSource === "erp" ? "erp_tasks" : "amo_tasks";
         const [managers, staff, months, settings, attendance, leaves, holidays, general, personal, amo] = await Promise.all([
           only ? getOne<Manager>("managers", only.managerId).then((m) => (m ? [m] : [])) : listAll<Manager>("managers"),

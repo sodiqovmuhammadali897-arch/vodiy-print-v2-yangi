@@ -188,7 +188,8 @@ const create = (db, { priceTools }) => {
         const mon = todayCode().slice(0, 7);
         const id = `${mon}_${s.report_manager_id}`;
         // The task condition's system: amoCRM, or the ERP once it is main (erpTasks.js).
-        const erpMain = ((await db.collection("crm_settings").doc("main").get().catch(() => null))?.data?.() || {}).task_source === "erp";
+        // Tasks are checked only from the ERP (2026-12-01, the owner).
+        const erpMain = true;
         const [salesDoc, monthDoc, mgrDoc, settingsDoc, sched, rows, amoDocs] = await Promise.all([
           db.collection("kpi_sales").doc(id).get(),
           db.collection("kpi_months").doc(id).get(),

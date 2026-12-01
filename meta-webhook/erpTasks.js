@@ -194,7 +194,9 @@ const create = (db, { telegram = null } = {}) => {
   const erpIsMain = async () => {
     if (Date.now() - mainAt < 60e3) return main;
     const d = (await db.collection("crm_settings").doc("main").get()).data() || {};
-    main = d.task_source === "erp";
+    // Always the ERP since 2026-12-01 (the owner: «vazifalar tekshiruvini
+    // faqat ERP bo'yicha olinsin, amo emas») — task_source is no longer read.
+    main = true;
     require("./leadTaskBot").setTaskTypes(d.task_types);
     mainAt = Date.now();
     return main;

@@ -386,7 +386,7 @@ function ManagerCard({
             Vazifalar 100% · istisno
           </span>
         ) : r.amoPct === null ? (
-          <span className="rounded-md bg-ink-100 px-2 py-0.5 dark:bg-ink-200/70 text-[11px] font-semibold text-ink-500" title={`amoCRM foydalanuvchisi tanlanmagan yoki bu oy vazifa yo'q (chegara ${threshold}%)`}>
+          <span className="rounded-md bg-ink-100 px-2 py-0.5 dark:bg-ink-200/70 text-[11px] font-semibold text-ink-500" title={`Bu oy ERP zadachasi yo'q (chegara ${threshold}%)`}>
             Vazifalar —
           </span>
         ) : (
@@ -514,8 +514,8 @@ function SettingsModal({ open, onClose, settings, month, onSaved }: { open: bool
     >
       <div className="space-y-4">
         {field("sales_rate", "Sotuvdan, % (aniq pul)", "Har bir kiritilgan buyurtma summasidan. Menejerga alohida foiz qo'yilmagan bo'lsa shu ishlaydi.")}
-        {field("collect_rate", "Kirimdan, % (intizom bonusi)", "Shu oy kelgan puldan — davomat va amoCRM sharti bajarilsa.")}
-        {field("threshold", "Shart chegarasi, %", "Davomat va amoCRM zadachalari shu foizdan past bo'lsa, kirim bonusi berilmaydi.")}
+        {field("collect_rate", "Kirimdan, % (intizom bonusi)", "Shu oy kelgan puldan — davomat va zadachalar sharti bajarilsa.")}
+        {field("threshold", "Shart chegarasi, %", "Davomat va ERP zadachalari shu foizdan past bo'lsa, kirim bonusi berilmaydi.")}
         <label className="flex items-start gap-2.5 rounded-xl bg-ink-50 p-3 dark:bg-ink-800/40">
           <input type="checkbox" className="mt-0.5 h-4 w-4" checked={taskFree} onChange={(e) => setTaskFree(e.target.checked)} />
           <span>
