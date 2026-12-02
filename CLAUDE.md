@@ -961,6 +961,13 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   `vp:bell-in` → the bell rings (`.bell-ring`, `.badge-bump`). Orders
   entered before 27.11 (no celebrations row) and cancelled later still
   show — the list is «what was taken today».
+- **Draft → real order splits too — 2026-12-02** (owner, with a lead's
+  order holding 3 products under one number: «nega bitta id bo'ldi, alohida
+  ajralmadi»): the wizard split one-order-per-product only for NEW orders;
+  a draft (e.g. `leadConversion`'s) saved for real kept every product on
+  one order. Now `orderSplit.splitsOnSave` also covers wasDraft && !asDraft:
+  `splitDraft` keeps the draft's id + VP number on the first product, the
+  rest become new orders; the first keeps the status-history entry.
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar

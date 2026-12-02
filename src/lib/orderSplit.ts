@@ -36,3 +36,14 @@ export const splitOrder = (payload: OrderPayload, products: WizardProduct[], pay
     payments: payments.map((p, j) => ({ ...p, amount: paymentParts[j][i] })).filter((p) => p.amount > 0),
   }));
 };
+
+// A draft made real (e.g. one opened from a lead, 2026-12-02 — the owner:
+// «nega bitta id bo'ldi, alohida ajralmadi») splits like a new order: the
+// first product stays on the draft's own order (its id and VP number), each
+// other product becomes a new order with its own number.
+export const splitDraft = (payload: OrderPayload, products: WizardProduct[], payments: WizardPayment[]): OrderPart[] =>
+  splitOrder(payload, products, payments).map((part, i) => (i === 0 ? part : { ...part, payload: { ...part.payload, id: undefined, order_number: null } }));
+
+// Is this save one that splits the products into one order each?
+export const splitsOnSave = (o: { isNew: boolean; wasDraft: boolean; asDraft: boolean; count: number }) =>
+  o.count > 1 && (o.isNew || (o.wasDraft && !o.asDraft));

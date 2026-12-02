@@ -39,3 +39,27 @@ describe("splitting one order into one per product", () => {
     expect(parts.every((p) => p.payments.every((x) => x.amount > 0))).toBe(true);
   });
 });
+
+describe("a draft made real (e.g. from a lead)", () => {
+  const draft = { ...payload, id: "o1", order_number: "VP-1201" } as OrderPayload;
+  it("keeps its own id and number on the first product, new orders for the rest", async () => {
+    const { splitDraft } = await import("../src/lib/orderSplit");
+    const parts = splitDraft(draft, [line("Paket 14", 7_900_000), line("Ruchka", 1_000_000), line("Ruchka soft", 1_820_000)], []);
+    expect(parts).toHaveLength(3);
+    expect(parts[0].payload.id).toBe("o1");
+    expect(parts[0].payload.order_number).toBe("VP-1201");
+    expect(parts.slice(1).map((p) => [p.payload.id, p.payload.order_number])).toEqual([
+      [undefined, null],
+      [undefined, null],
+    ]);
+    expect(parts.map((p) => p.payload.title)).toEqual(["Paket 14", "Ruchka", "Ruchka soft"]);
+  });
+  it("splits only new orders, or drafts saved for real", async () => {
+    const { splitsOnSave } = await import("../src/lib/orderSplit");
+    expect(splitsOnSave({ isNew: true, wasDraft: false, asDraft: false, count: 3 })).toBe(true);
+    expect(splitsOnSave({ isNew: false, wasDraft: true, asDraft: false, count: 3 })).toBe(true);
+    expect(splitsOnSave({ isNew: false, wasDraft: true, asDraft: true, count: 3 })).toBe(false);
+    expect(splitsOnSave({ isNew: false, wasDraft: false, asDraft: false, count: 3 })).toBe(false);
+    expect(splitsOnSave({ isNew: false, wasDraft: true, asDraft: false, count: 1 })).toBe(false);
+  });
+});
