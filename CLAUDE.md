@@ -528,6 +528,15 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
     ad sets), 3 failed syncs in a row. `ads_state/signals` = the current
     list (page card «Agent kuzatuvi», `AdsSignals.tsx`); new ones go to
     🎯 Reklama 08:00–22:00 with per-kind cooldowns (`ads_signals/{key}`).
+- **Who turns ads off — 2026-12-03** (owner: «facebook videolarimni
+  o'chirib qo'yyapti»): `ads-status.yml` (read only) prints the account
+  state, every ad of the last 30 days with status + Meta's review notes,
+  and the account activity log (who: a person via Power Editor / Ads
+  Manager, or «Meta»). Found: our server never touched ads (ADS_CHANGES
+  empty, «read only»); Meta rejected videos v1, v6, v7, v8 of
+  VODIYPRINT_LEAD_VODIY_202612 on 03.12 (Advertising / Community
+  Standards); targetologist Amirulla Maksudkhonov deleted v6–v8 and set
+  the campaign Inactive at 14:45; nothing was running at that moment.
 - **Which deals have no task — 2026-11-14** (owner: «zadachasiz lid deyapti,
   qaysiligini ko'rsatib turadigan qilish kerak, amoda ko'rinmayapti»): the
   count now opens the deals (`src/components/amo/NoTaskLeads.tsx`, from
