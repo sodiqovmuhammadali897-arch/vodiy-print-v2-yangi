@@ -968,6 +968,15 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   one order. Now `orderSplit.splitsOnSave` also covers wasDraft && !asDraft:
   `splitDraft` keeps the draft's id + VP number on the first product, the
   rest become new orders; the first keeps the status-history entry.
+- **Overdue tasks nobody owns — 2026-12-03** (owner: «muddati o'tgan 182
+  ta deyapsan, kimda u»; crm-check, real): 474 open tasks, 180 overdue —
+  179 «mas'ulsiz», 1 Muhammadaliy; 155 due 27.11 (Jamila's moved tasks);
+  137 overdue sit on LOST leads (154 open tasks on closed leads in all):
+  `markCrmLost` closes only the tasks the closer can see, and a manager
+  can't read unassigned tasks (rules). App fix: `useCrm` hides tasks of
+  lost leads; the tasks view's manager filter has «Mas'ulsiz». Cleanup of
+  the old ones + a server sweep closing tasks of lost leads — asked the
+  owner (DB write).
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar

@@ -44,6 +44,9 @@ const initials = (n: string) =>
 
 // `mode` (Sotuv bo'limi's left menu, 2026-11-25): only the board or only
 // the tasks, without the old switcher; `crm` = the data read once above.
+// The manager filter's «Mas'ulsiz» choice: tasks / leads nobody owns.
+const NOBODY = "__nobody__";
+
 export default function LeadsBoard({ mode, crm }: { mode?: "board" | "tasks"; crm?: CrmData } = {}) {
   const navigate = useNavigate();
   const leadHref = useLeadHref();
@@ -72,13 +75,13 @@ export default function LeadsBoard({ mode, crm }: { mode?: "board" | "tasks"; cr
       (leads || []).filter(
         (l) =>
           (showOld || !isOldLead(l)) &&
-          (!owner || l.assigned_to_email === owner || (!isAdmin && !l.assigned_to_email)) &&
+          (!owner || (owner === NOBODY ? !l.assigned_to_email : l.assigned_to_email === owner) || (!isAdmin && !l.assigned_to_email)) &&
           matchesLead(l, q),
       ),
     [leads, owner, q, showOld, isAdmin],
   );
   const myTasks = useMemo(
-    () => tasks.filter((t) => !owner || t.assigned_to_email === owner),
+    () => tasks.filter((t) => !owner || (owner === NOBODY ? !t.assigned_to_email : t.assigned_to_email === owner)),
     [tasks, owner],
   );
   const stats = useMemo(
@@ -273,6 +276,7 @@ export default function LeadsBoard({ mode, crm }: { mode?: "board" | "tasks"; cr
                   {s.name}
                 </option>
               ))}
+              <option value={NOBODY}>Mas'ulsiz (hech kimga biriktirilmagan)</option>
             </select>
             )}
             <button

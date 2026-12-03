@@ -18,6 +18,10 @@ export function useCrm(enabled = true) {
   const [tasks, setTasks] = useState<LeadTask[]>([]);
   const [orders, setOrders] = useState<Record<string, Pick<Order, "status" | "order_number" | "total_amount" | "created_at">>>({});
   const [staff, setStaff] = useState<Staff[]>([]);
+  // Leads that are closed (lost): their leftover open tasks are not shown or
+  // counted (2026-12-03 — 137 overdue tasks hung on closed leads; the owner:
+  // «muddati o'tgan 182 ta deyapsan, kimda u»).
+  const [closedIds, setClosedIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   // Sotuv bo'limi → Sozlamalar: stages, names, types (crmSettings.ts). A new
   // version re-renders every CRM screen with the owner's names.
@@ -37,7 +41,14 @@ export function useCrm(enabled = true) {
     // A manager sees only their own leads, and the new ones nobody took yet
     // (to take with «Qabul qildim») — the owner, 2026-11-26: «sotuv
     // bo'limida faqat manager o'zini ma'lumotlari o'ziga ko'rinsin».
-    const offLeads = subscribeAll<Lead>("leads", (rows) => setLeads(auth.isAdmin ? rows : rows.filter((l) => visibleToManager(l, email))), undefined);
+    const offLeads = subscribeAll<Lead>(
+      "leads",
+      (rows) => {
+        setClosedIds(new Set(rows.filter((l) => l.status === "lost").map((l) => l.id)));
+        setLeads(auth.isAdmin ? rows : rows.filter((l) => visibleToManager(l, email)));
+      },
+      undefined,
+    );
     const offTasks = auth.isAdmin
       ? subscribeAll<LeadTask>("lead_tasks", setTasks)
       : subscribeWhere<LeadTask>("lead_tasks", "assigned_to_email", email, setTasks, undefined, onErr);
@@ -64,7 +75,8 @@ export function useCrm(enabled = true) {
         .sort((a, b) => a.name.localeCompare(b.name)),
     [staff],
   );
-  return { leads, tasks, orders, sellers, actor, isAdmin: auth.isAdmin, email, error, settingsVersion };
+  const liveTasks = useMemo(() => tasks.filter((t) => !closedIds.has(t.lead_id)), [tasks, closedIds]);
+  return { leads, tasks: liveTasks, orders, sellers, actor, isAdmin: auth.isAdmin, email, error, settingsVersion };
 }
 export type CrmData = ReturnType<typeof useCrm>;
 
