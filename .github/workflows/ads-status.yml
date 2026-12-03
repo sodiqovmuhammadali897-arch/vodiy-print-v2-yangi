@@ -1,0 +1,77 @@
+name: Ads status — who turned ads off (read only)
+
+# The owner, 2026-12-03: «facebook videolarimni o'chirib qo'yyapti, yoqgan
+# lidlarni tekshirib ber». Reads, never changes: the ad account's state,
+# every recent ad with its status and Meta's review notes, the account's
+# activity log (who changed what — a person, Meta, or an app), and the
+# server's own lines (it is read only: ADS_CHANGES is off). Ad data only —
+# no customer data.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          command_timeout: 5m
+          script: |
+            SUDO="${{ secrets.SERVER_SUDO_PASSWORD }}"
+            echo "== server: may it change ads? ADS_CHANGES=$(grep '^ADS_CHANGES=' /opt/meta-webhook/.env | cut -d= -f2- || true) (empty = no)"
+            echo "$SUDO" | sudo -S journalctl -u meta-webhook --since "14 days ago" --no-pager 2>/dev/null | grep -E "Targetolog started|To'xtatildi|PAUSED|Bajarildi" | cut -c1-200 | tail -8
+            for k in META_ADS_TOKEN META_AD_ACCOUNT_ID META_GRAPH_VERSION; do export $k="$(grep "^$k=" /opt/meta-webhook/.env | head -1 | cut -d= -f2-)"; done
+            cat > /tmp/vp-ads.js <<'JS'
+            const V = process.env.META_GRAPH_VERSION || "v19.0";
+            const act = String(process.env.META_AD_ACCOUNT_ID || "").replace(/^act_/, "");
+            const T = process.env.META_ADS_TOKEN;
+            const g = async (path, params = {}) => {
+              const u = new URL(`https://graph.facebook.com/${V}/${path}`);
+              for (const [k, v] of Object.entries({ ...params, access_token: T })) u.searchParams.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+              const r = await fetch(u);
+              return r.json().catch(() => ({}));
+            };
+            const all = async (path, params) => {
+              let j = await g(path, params), out = [];
+              for (let i = 0; i < 10; i++) {
+                if (j.error) { console.log(`✗ ${path}: ${j.error.message}`); break; }
+                out = out.concat(j.data || []);
+                if (!j.paging || !j.paging.next) break;
+                j = await (await fetch(j.paging.next)).json().catch(() => ({}));
+              }
+              return out;
+            };
+            const tk = (s) => (s ? new Date(new Date(s).getTime() + 5 * 3600e3).toISOString().slice(0, 16).replace("T", " ") : "—");
+            const short = (s, n = 160) => String(s || "").replace(/\s+/g, " ").slice(0, n);
+            (async () => {
+              if (!T || !act) return console.log("META_ADS_TOKEN / META_AD_ACCOUNT_ID not set");
+              const acc = await g(`act_${act}`, { fields: "name,account_status,disable_reason,spend_cap,amount_spent,balance,currency" });
+              console.log(`== account: ${acc.error ? acc.error.message : `status ${acc.account_status} (1=active, 2=disabled, 3=unsettled), disable_reason ${acc.disable_reason}, currency ${acc.currency}`}`);
+              const since = Date.now() - 30 * 864e5;
+              const ads = (await all(`act_${act}/ads`, {
+                fields: "name,effective_status,configured_status,created_time,updated_time,campaign{name,effective_status},adset{name,effective_status},ad_review_feedback,issues_info,creative{object_type,video_id}",
+                limit: 200,
+              })).filter((a) => new Date(a.updated_time).getTime() >= since || a.effective_status === "ACTIVE");
+              const count = {};
+              for (const a of ads) count[a.effective_status] = (count[a.effective_status] || 0) + 1;
+              console.log(`== ads touched in 30 days or active: ${ads.length}; by status ${JSON.stringify(count)}`);
+              ads.sort((a, b) => String(b.updated_time).localeCompare(String(a.updated_time)));
+              for (const a of ads) {
+                const fb = a.ad_review_feedback ? short(JSON.stringify(a.ad_review_feedback.global || a.ad_review_feedback)) : "";
+                const iss = (a.issues_info || []).map((i) => short(`${i.level}: ${i.error_summary || i.error_message}`, 120)).join("; ");
+                console.log(`  ${tk(a.updated_time)} | ${a.effective_status} (set ${a.configured_status}) | ${(a.creative || {}).object_type || "?"}${(a.creative || {}).video_id ? " video" : ""} | ${short(a.name, 50)} | campaign ${short((a.campaign || {}).name, 40)} [${(a.campaign || {}).effective_status}] | adset [${(a.adset || {}).effective_status}]${fb ? ` | review: ${fb}` : ""}${iss ? ` | issues: ${iss}` : ""}`);
+              }
+              const acts = await all(`act_${act}/activities`, { fields: "event_time,event_type,translated_event_type,actor_name,application_name,object_type,object_name,extra_data", since: Math.floor((Date.now() - 14 * 864e5) / 1000), limit: 200 });
+              const rel = acts.filter((x) => /status|delete|archiv|pause|disapprov|reject|review/i.test(`${x.event_type} ${x.translated_event_type} ${x.extra_data}`));
+              const who = {};
+              for (const x of rel) { const k = `${x.actor_name || "?"}${x.application_name ? ` via ${x.application_name}` : ""}`; who[k] = (who[k] || 0) + 1; }
+              console.log(`== activity log, 14 days: ${acts.length} events; status/delete/review ones ${rel.length}; by who ${JSON.stringify(who)}`);
+              for (const x of rel.slice(0, 60)) console.log(`  ${tk(x.event_time)} | ${x.translated_event_type || x.event_type} | by ${x.actor_name || "?"}${x.application_name ? ` via ${x.application_name}` : ""} | ${x.object_type} ${short(x.object_name, 50)} | ${short(x.extra_data, 140)}`);
+            })().catch((e) => console.log("failed:", e.message));
+            JS
+            node /tmp/vp-ads.js; rm -f /tmp/vp-ads.js
