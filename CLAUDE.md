@@ -974,9 +974,14 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   137 overdue sit on LOST leads (154 open tasks on closed leads in all):
   `markCrmLost` closes only the tasks the closer can see, and a manager
   can't read unassigned tasks (rules). App fix: `useCrm` hides tasks of
-  lost leads; the tasks view's manager filter has «Mas'ulsiz». Cleanup of
-  the old ones + a server sweep closing tasks of lost leads — asked the
-  owner (DB write).
+  lost leads; the tasks view's manager filter has «Mas'ulsiz». Owner
+  approved both («Ikkalasini qil» / «HA»): `crm-task-cleanup.yml` (writer,
+  preview/apply, counts only, `data_fixes`) ran 2026-12-03 — 142 tasks on
+  closed leads cancelled; 25 nobody's tasks → the lead's manager; 18
+  ownerless leads (+20 tasks) shared Muhammaddiyor 9 / Nuriddin 9; 39
+  overdue moved to that day 18:00. `erpTasks.tasksOfClosedLeads`: every
+  30 min the server cancels open tasks of lost leads («Bekor: lid
+  yopilgan»).
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar

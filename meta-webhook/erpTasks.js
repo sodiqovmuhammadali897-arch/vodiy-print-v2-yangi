@@ -189,6 +189,14 @@ const SLOTS = [
 
 const ERP_ONLY_FROM = Date.parse("2026-12-01T19:00:00+05:00");
 
+// Open tasks whose lead is closed (lost). A manager closing a lead closes only
+// the tasks the rules let them see — not the ones nobody owns — so the
+// server sweeps the rest (2026-12-03, approved by the owner).
+const tasksOfClosedLeads = (tasks, leads) => {
+  const lost = new Set(leads.filter((l) => l.status === "lost").map((l) => l.id));
+  return tasks.filter((t) => t.status === "open" && lost.has(t.lead_id));
+};
+
 const create = (db, { telegram = null } = {}) => {
   let mainAt = 0;
   let main = false;
@@ -289,6 +297,20 @@ const create = (db, { telegram = null } = {}) => {
       const statsDue = now - statsAt >= STATS_EVERY;
       if (!slot && !statsDue) return;
       const data = await load();
+      const stale = tasksOfClosedLeads(data.tasks, data.leads);
+      if (stale.length) {
+        const at = new Date(now).toISOString();
+        for (let i = 0; i < stale.length; i += 400) {
+          const batch = db.batch();
+          for (const t of stale.slice(i, i + 400)) {
+            const p = { status: "done", cancelled: true, completed_at: at, result: "Bekor: lid yopilgan" };
+            batch.update(db.collection("lead_tasks").doc(t.id), p);
+            Object.assign(t, p);
+          }
+          await batch.commit();
+        }
+        console.log(`[erpTasks] closed ${stale.length} open task(s) of closed leads`);
+      }
       if (statsDue) {
         statsAt = now;
         await writeStats(now, data);
@@ -307,4 +329,4 @@ const create = (db, { telegram = null } = {}) => {
   return { tick, start, erpIsMain };
 };
 
-module.exports = { create, computeErpTasks, dealLists, morningText, eveningText, dealText, missedOnMove, needsTask, adminTasksText, adminDealsText };
+module.exports = { create, tasksOfClosedLeads, computeErpTasks, dealLists, morningText, eveningText, dealText, missedOnMove, needsTask, adminTasksText, adminDealsText };
