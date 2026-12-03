@@ -1,0 +1,100 @@
+name: Sotuv bo'limi — overdue tasks cleanup (writer — owner's approval)
+
+# Approved by the owner on 2026-12-03 («Ikkalasini qil», «HA»):
+#   1. open tasks on closed (lost) or missing leads → cancelled
+#      («Bekor: lid yopilgan»);
+#   2. open tasks with nobody on them, on a lead that has a manager → that
+#      manager; overdue ones moved to today 18:00;
+#   3. open tasks with nobody on them, on a lead with no manager → the lead
+#      and its tasks shared in turn between Muhammaddiyor and Nuriddin
+#      (oldest lead first); overdue ones moved to today 18:00.
+# mode=preview writes nothing. Prints counts only — no customer names or
+# phones. Logged in data_fixes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview or apply"
+        default: "preview"
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fix
+        uses: appleboy/ssh-action@v1
+        env:
+          MODE: ${{ inputs.mode }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          envs: MODE
+          command_timeout: 10m
+          script: |
+            cat > /tmp/vp-clean.js <<'JS'
+            const admin = require("/opt/meta-webhook/node_modules/firebase-admin");
+            admin.initializeApp({ credential: admin.credential.cert(require("/opt/meta-webhook/service-account.json")) });
+            const db = admin.firestore();
+            const APPLY = process.env.MODE === "apply";
+            const now = () => new Date().toISOString();
+            const today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
+            (async () => {
+              const staff = (await db.collection("staff").get()).docs.map((d) => ({ email: d.id.toLowerCase(), name: d.data().full_name || "" }));
+              const one = (re) => staff.filter((s) => re.test(s.name));
+              const muh = one(/^muhammad+iyor/i), nur = one(/^nuriddin/i);
+              console.log(`staff found: Muhammaddiyor ${muh.length}, Nuriddin ${nur.length}`);
+              if (muh.length !== 1 || nur.length !== 1) return console.log("STOP: staff not found exactly once");
+              const sellers = [muh[0], nur[0]];
+              const leads = (await db.collection("leads").get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+              const tasks = (await db.collection("lead_tasks").where("status", "==", "open").get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+              const leadById = new Map(leads.map((l) => [l.id, l]));
+              const leadPatch = new Map(), taskPatch = new Map(), notes = [];
+              const n = { cancelledOnClosed: 0, toLeadOwner: 0, sharedLeads: 0, sharedToMuh: 0, sharedToNur: 0, sharedTasks: 0, movedToToday: 0, left: 0 };
+              const due = (t) => (String(t.due_date || "") < today ? { due_date: today, due_time: "18:00", reminded: {} } : {});
+              // 1. closed or missing leads.
+              for (const t of tasks) {
+                const l = leadById.get(t.lead_id);
+                if (!l || l.status === "lost") {
+                  taskPatch.set(t.id, { status: "done", cancelled: true, completed_at: now(), result: "Bekor: lid yopilgan" });
+                  n.cancelledOnClosed++;
+                }
+              }
+              // 2 + 3. nobody's tasks on live leads.
+              const nobody = tasks.filter((t) => !taskPatch.has(t.id) && !t.assigned_to_email);
+              const ownerless = [...new Set(nobody.map((t) => t.lead_id))]
+                .map((id) => leadById.get(id))
+                .filter((l) => l && !l.assigned_to_email)
+                .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+              const given = new Map();
+              ownerless.forEach((l, i) => {
+                const s = sellers[i % 2];
+                given.set(l.id, s);
+                leadPatch.set(l.id, { assigned_to_email: s.email, assigned_to_name: s.name, ...(l.status === "new" || !l.status ? { status: "accepted" } : {}), updated_at: now() });
+                notes.push({ lead_id: l.id, text: `👤 Mas'ul biriktirildi: ${s.name} (egasiz zadachalar bo'lib berildi)` });
+                n.sharedLeads++;
+                if (i % 2) n.sharedToNur++; else n.sharedToMuh++;
+              });
+              for (const t of nobody) {
+                const l = leadById.get(t.lead_id);
+                const owner = given.get(t.lead_id) || (l && l.assigned_to_email ? { email: l.assigned_to_email, name: l.assigned_to_name || "" } : null);
+                if (!owner) { n.left++; continue; }
+                const d = due(t);
+                if (d.due_date) n.movedToToday++;
+                taskPatch.set(t.id, { assigned_to_email: owner.email, assigned_to_name: owner.name, ...d });
+                if (given.has(t.lead_id)) n.sharedTasks++; else n.toLeadOwner++;
+              }
+              console.log(`${APPLY ? "APPLY" : "PREVIEW"}: ${JSON.stringify(n)}; lead updates ${leadPatch.size}, task updates ${taskPatch.size}`);
+              if (!APPLY) return;
+              let batch = db.batch(), k = 0;
+              const add = async (fn) => { fn(batch); if (++k >= 400) { await batch.commit(); batch = db.batch(); k = 0; } };
+              for (const [id, p] of leadPatch) await add((b) => b.update(db.collection("leads").doc(id), p));
+              for (const [id, p] of taskPatch) await add((b) => b.update(db.collection("lead_tasks").doc(id), p));
+              for (const x of notes) await add((b) => b.set(db.collection("lead_activities").doc(), { ...x, actor_email: "", actor_name: "Tizim (rahbar tasdig'i)", created_at: now() }));
+              if (k) await batch.commit();
+              await db.collection("data_fixes").add({ kind: "crm_task_cleanup", at: now(), counts: n, approved: "owner 2026-12-03 «Ikkalasini qil» / «HA»" });
+              console.log("done");
+            })().catch((e) => console.log("failed:", e.message));
+            JS
+            cd /opt/meta-webhook && node /tmp/vp-clean.js; rm -f /tmp/vp-clean.js
