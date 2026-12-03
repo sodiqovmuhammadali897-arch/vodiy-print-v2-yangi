@@ -1,0 +1,66 @@
+name: Ads review — why Meta rejected (read only)
+
+# The owner, 2026-12-03: «nega rad etganini to'liq bilib bera olasanmi».
+# For every ad of the last 30 days that Meta rejected or flagged (deleted
+# ones too): Meta's full review text, the issues, and the ad's own text
+# (title, body, call to action) so the cause can be found. Reads only; ad
+# data only — no customer data.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          command_timeout: 5m
+          script: |
+            for k in META_ADS_TOKEN META_AD_ACCOUNT_ID META_GRAPH_VERSION; do export $k="$(grep "^$k=" /opt/meta-webhook/.env | head -1 | cut -d= -f2-)"; done
+            cat > /tmp/vp-rev.js <<'JS'
+            const V = process.env.META_GRAPH_VERSION || "v19.0";
+            const act = String(process.env.META_AD_ACCOUNT_ID || "").replace(/^act_/, "");
+            const T = process.env.META_ADS_TOKEN;
+            const g = async (path, params = {}) => {
+              const u = new URL(`https://graph.facebook.com/${V}/${path}`);
+              for (const [k, v] of Object.entries({ ...params, access_token: T })) u.searchParams.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+              return (await fetch(u)).json().catch(() => ({}));
+            };
+            const tk = (s) => (s ? new Date(new Date(s).getTime() + 5 * 3600e3).toISOString().slice(0, 16).replace("T", " ") : "—");
+            const flat = (s) => String(s || "").replace(/\s+/g, " ").trim();
+            (async () => {
+              if (!T || !act) return console.log("META_ADS_TOKEN / META_AD_ACCOUNT_ID not set");
+              const fields = "name,effective_status,configured_status,updated_time,campaign{name},adset{name},ad_review_feedback,issues_info,recommendations,creative{name,title,body,call_to_action_type,object_type,video_id,object_story_spec,asset_feed_spec}";
+              const j = await g(`act_${act}/ads`, { fields, limit: 200, filtering: [{ field: "effective_status", operator: "IN", value: ["DISAPPROVED", "WITH_ISSUES", "DELETED", "ARCHIVED", "PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "ACTIVE", "PENDING_REVIEW", "IN_PROCESS"] }] });
+              if (j.error) return console.log("✗", j.error.message);
+              const since = Date.now() - 30 * 864e5;
+              const bad = (j.data || []).filter((a) => new Date(a.updated_time).getTime() >= since && (a.ad_review_feedback || (a.issues_info || []).length || a.effective_status === "DISAPPROVED"));
+              console.log(`== rejected or flagged ads, 30 days: ${bad.length}`);
+              for (const a of bad) {
+                console.log(`\n### ${a.name} — ${a.effective_status} (set ${a.configured_status}), ${tk(a.updated_time)}; campaign «${(a.campaign || {}).name}», ad set «${(a.adset || {}).name}»`);
+                const fb = a.ad_review_feedback || {};
+                for (const [scope, m] of Object.entries(fb)) for (const [policy, text] of Object.entries(m || {})) console.log(`  REVIEW [${scope} / ${policy}]: ${flat(text)}`);
+                for (const i of a.issues_info || []) console.log(`  ISSUE [${i.level} ${i.error_code}]: ${flat(i.error_summary)} — ${flat(i.error_message)}`);
+                const c = a.creative || {};
+                const spec = c.object_story_spec || {};
+                const vd = spec.video_data || {}, ld = spec.link_data || {};
+                const feed = c.asset_feed_spec || {};
+                const texts = [
+                  ["title", c.title || vd.title || ld.name],
+                  ["body", c.body || vd.message || ld.message],
+                  ["description", vd.link_description || ld.description],
+                  ["cta", c.call_to_action_type || (vd.call_to_action || {}).type],
+                  ...(feed.bodies || []).map((b, n) => [`body#${n + 1}`, b.text]),
+                  ...(feed.titles || []).map((b, n) => [`title#${n + 1}`, b.text]),
+                ].filter(([, v]) => v);
+                for (const [k, v] of texts) console.log(`  AD ${k}: ${flat(v).slice(0, 600)}`);
+                if (c.video_id || vd.video_id) console.log(`  video id: ${c.video_id || vd.video_id}`);
+              }
+            })().catch((e) => console.log("failed:", e.message));
+            JS
+            node /tmp/vp-rev.js; rm -f /tmp/vp-rev.js
