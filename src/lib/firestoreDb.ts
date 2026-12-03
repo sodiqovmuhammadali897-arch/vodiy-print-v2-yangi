@@ -356,12 +356,20 @@ export const upsertOne = async <T extends Record<string, unknown>>(
   return { id, ...(payload as T) } as WithId<T>;
 };
 
+// Firestore refuses a write holding `undefined` («Unsupported field value:
+// undefined»): a form field the record never had (e.g. a Meta form lead
+// with no «Mijoz turi») made the whole save fail (2026-12-03, the owner:
+// «mas'ulni Nuriddinga o'tkazsam nega anu yozuv chiqyapti»). Such fields
+// are left out — the record keeps whatever it had.
+export const dropUndefined = <T extends Record<string, unknown>>(data: T): T =>
+  Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) as T;
+
 export const updateOne = async (
   name: string,
   id: string,
   data: Record<string, unknown>,
 ): Promise<void> => {
-  await updateDoc(doc(db, name, id), data);
+  await updateDoc(doc(db, name, id), dropUndefined(data));
 };
 
 export const deleteOne = async (name: string, id: string): Promise<void> => {

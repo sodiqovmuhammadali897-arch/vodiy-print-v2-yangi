@@ -991,6 +991,11 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   overdue moved to that day 18:00. `erpTasks.tasksOfClosedLeads`: every
   30 min the server cancels open tasks of lost leads («Bekor: lid
   yopilgan»).
+- **Undefined fields — 2026-12-03** (owner, a lead card with «Function
+  updateDoc() called with invalid data. Unsupported field value: undefined
+  (customer_type)» when changing Mas'ul): the lead form sends every field,
+  and a Meta form lead never had «Mijoz turi». `firestoreDb.updateOne` now
+  drops undefined fields (`dropUndefined`) for every update.
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar
