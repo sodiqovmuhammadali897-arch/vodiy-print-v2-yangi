@@ -61,6 +61,11 @@ jobs:
               const today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
               console.log(`== open tasks: ${tasks.length}; from amoCRM ${tasks.filter((t) => t.amo_task_id).length}; overdue ${tasks.filter((t) => t.due_date < today).length}, today ${tasks.filter((t) => t.due_date === today).length}, later ${tasks.filter((t) => t.due_date > today).length}`);
               console.log(`   by seller ${JSON.stringify(count(tasks, (t) => nameOf(t.assigned_to_email)))}`);
+              const late = tasks.filter((t) => t.due_date < today);
+              console.log(`   overdue by seller ${JSON.stringify(count(late, (t) => nameOf(t.assigned_to_email)))}`);
+              console.log(`   overdue by due day ${JSON.stringify(count(late, (t) => t.due_date))}`);
+              const leadById = new Map((await db.collection("leads").get()).docs.map((d) => [d.id, d.data()]));
+              console.log(`   overdue by lead status ${JSON.stringify(count(late, (t) => { const l = leadById.get(t.lead_id); return l ? `${l.status}${l.assigned_to_email ? "" : " (mas'ulsiz lid)"}` : "lid yo'q"; }))}`);
               // Doubles: two open leads of one amoCRM deal or one phone; one lead
               // with two open tasks at the same day and time.
               const openIds = new Set((await db.collection("leads").get()).docs.filter((d) => d.data().status !== "lost" && !d.data().converted_order_id).map((d) => d.id));
