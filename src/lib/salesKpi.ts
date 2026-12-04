@@ -59,6 +59,9 @@ export type AmoTaskDoc = {
   postponed_today: number; // moved off today to a later day, undone
   no_task_leads: number;
   no_task_list?: AmoLeadBrief[]; // which open leads have no next task
+  // ERP tasks only (erpTasks.js): each late task and why, and the days.
+  late_list?: import("./taskWhy").LateRow[];
+  by_day?: Record<string, import("./taskWhy").DayCount>;
   updated_at?: string;
 };
 

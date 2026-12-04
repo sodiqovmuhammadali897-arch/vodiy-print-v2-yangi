@@ -11,6 +11,7 @@ import Modal from "../../components/ui/Modal";
 import { useKpiMonth, type KpiRow } from "./useKpiMonth";
 import MyKpi, { dayLabel, LinesOfMonth, pct, PlanBar } from "./MyKpi";
 import RatesPanel, { type RatesSave } from "./RatesPanel";
+import TaskWhy from "./TaskWhy";
 
 // KPI (admin): every sales manager's month — sales % of the orders they
 // entered, plus collect % of the money in when attendance and amoCRM
@@ -238,6 +239,7 @@ function KpiPage() {
                 </button>
               </div>
               <RatesPanel key={`${month}_${openRow.manager.id}`} row={openRow} month={month} threshold={settings.threshold} onSave={(v) => saveRates(openRow, v)} />
+              {taskSource === "erp" && <TaskWhy row={openRow} threshold={settings.threshold} />}
               <LinesOfMonth row={openRow} admin />
             </div>
           )}

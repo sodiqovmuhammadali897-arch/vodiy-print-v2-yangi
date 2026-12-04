@@ -53,6 +53,29 @@ function missedOnMove(task, newDate, now = Date.now()) {
   return { missed: task.due_date.slice(0, 7), missed_at: new Date(now).toISOString() };
 }
 
+// One late task for the KPI card: when, which lead, which task, and why —
+// "open" (past its time, not done), "late_done" (done after it) or "moved"
+// (put off to a later day once its day had come).
+function lateRow(t, lead, due, now) {
+  const done = t.status === "done";
+  const reason = t.missed ? "moved" : done ? "late_done" : "open";
+  const at = reason === "moved" && t.missed_at ? t.missed_at : new Date(due).toISOString();
+  const doneMs = Date.parse(t.completed_at || "");
+  return {
+    id: t.id,
+    lead_id: t.lead_id || "",
+    lead: lead ? [lead.lead_number, lead.brand || lead.full_name || lead.phone].filter(Boolean).join(" · ") : t.lead_name || "",
+    type: t.type || "",
+    due_date: t.due_date,
+    due_time: /^\d{2}:\d{2}$/.test(t.due_time || "") ? t.due_time : "",
+    reason,
+    at,
+    done_at: done && Number.isFinite(doneMs) ? t.completed_at : null,
+    // Minutes past the deadline (done late: when done; open: till now).
+    late_min: reason === "moved" ? null : Math.max(0, Math.round(((done && Number.isFinite(doneMs) ? doneMs : now) - due) / 60e3)),
+  };
+}
+
 const brief = (l) => ({ id: l.id, name: l.brand || l.full_name || l.phone || l.lead_number || l.id, price: Number(l.estimated_amount) || 0, stage: l.status || "", number: l.lead_number || "" });
 
 // Per seller (e-mail), the month's task numbers; the state right now only
@@ -78,8 +101,17 @@ function computeErpTasks(month, { tasks, leads, now }) {
     if (home === month && (t.missed || done || due <= now)) {
       const s = of(who);
       s.due++;
+      // The day it counts on: the deadline's, or the day it was moved off.
+      const day = t.missed && t.missed_at ? dayOf(Date.parse(t.missed_at)) : t.due_date;
+      const d = ((s.by_day = s.by_day || {})[day] = (s.by_day || {})[day] || { due: 0, late: 0 });
+      d.due++;
       if (!t.missed && done && Date.parse(t.completed_at || "") <= due + GRACE) s.on_time++;
-      else s.late++;
+      else {
+        s.late++;
+        d.late++;
+        // Why it is late — the KPI card's «Vazifalar nega …%?» (2026-12-04).
+        (s.late_list = s.late_list || []).push(lateRow(t, lead, due, now));
+      }
     }
     if (isCurrent && !done) {
       if (due <= now) of(who).overdue_open++;
@@ -100,7 +132,10 @@ function computeErpTasks(month, { tasks, leads, now }) {
     }
     for (const s of by.values()) if (s.no_task_list) s.no_task_list = s.no_task_list.sort((a, b) => b.price - a.price).slice(0, 30);
   }
-  for (const s of by.values()) s.pct = s.due ? Math.round((s.on_time / s.due) * 1000) / 10 : null;
+  for (const s of by.values()) {
+    s.pct = s.due ? Math.round((s.on_time / s.due) * 1000) / 10 : null;
+    if (s.late_list) s.late_list = s.late_list.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 150);
+  }
   return by;
 }
 
@@ -329,4 +364,4 @@ const create = (db, { telegram = null } = {}) => {
   return { tick, start, erpIsMain };
 };
 
-module.exports = { create, tasksOfClosedLeads, computeErpTasks, dealLists, morningText, eveningText, dealText, missedOnMove, needsTask, adminTasksText, adminDealsText };
+module.exports = { create, lateRow, tasksOfClosedLeads, computeErpTasks, dealLists, morningText, eveningText, dealText, missedOnMove, needsTask, adminTasksText, adminDealsText };

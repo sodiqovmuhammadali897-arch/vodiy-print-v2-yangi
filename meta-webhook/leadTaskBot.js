@@ -140,6 +140,8 @@ const create = (db, { telegram = require("./telegram").telegram, on = process.en
       const iso = new Date(now).toISOString();
       // Marked first, so a failure or restart never repeats it.
       await ref.update(kind === "late" ? { "reminded.late": iso, ...(t.reminded && t.reminded.due ? {} : { "reminded.due": iso }) } : { "reminded.due": iso });
+      // The «muddati o'tdi» message now comes from taskLate.js, with the KPI %.
+      if (kind === "late" && require("./taskLate").on()) continue;
       const lead = (await db.collection("leads").doc(String(t.lead_id)).get()).data() || null;
       try {
         await telegram("sendMessage", { chat_id: Number(s.telegram_chat_id), text: reminderText(kind, t, lead, now), reply_markup: buttons(t.id), link_preview_options: { is_disabled: true } });

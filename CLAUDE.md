@@ -996,6 +996,26 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   (customer_type)» when changing Mas'ul): the lead form sends every field,
   and a Meta form lead never had «Mijoz turi». `firestoreDb.updateOne` now
   drops undefined fields (`dropUndefined`) for every update.
+- **«Vazifalar nega …%?» + late alerts — 2026-12-04** (owner, KPI card
+  «Vazifalar 79% ✗»: «nega pastga tushganini aniq ko'rib turaylik … sababi
+  yozilsin, kunligi … bot xabar bersin manga va managerga o'sha zahoti»;
+  mockup approved «HA BOSHLA»):
+  - `erpTasks.computeErpTasks` now also writes `late_list` (≤150: task,
+    lead label, type, due, reason open | late_done | moved, done_at,
+    late_min; `lateRow`) and `by_day {day: {due, late}}` on erp_tasks.
+  - KPI → Batafsil and the manager's own KPI: `kpi/TaskWhy.tsx` (logic
+    `src/lib/taskWhy.ts`): due / on time / late, «80% ga chiqish uchun
+    keyingi N ta» (`onTimeToReach`) + the collect bonus, reason chips,
+    per-day bars, the late tasks with reasons and lead links.
+  - `meta-webhook/taskLate.js`, every minute 08:00–21:00: a task 30 min
+    past its time and open (today's open tasks only), moved after its day
+    came (`missed_at`), or done late (`completed_at`) — events of the last
+    20 min, each once (`lead_tasks.late_alerted`, `late_kind`) — → the
+    seller (Telegram, if `bot_tasks.tasks` or `amo`; the reminder buttons
+    for open ones) with % before → after, the locked collect bonus, how
+    many on time bring it back; → admins a line with the %. Exempt months
+    say «istisno». leadTaskBot's own «muddati o'tdi» is skipped while it
+    runs; `TASK_LATE_ALERTS=off` turns it off.
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar

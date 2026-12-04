@@ -116,6 +116,8 @@ const recall = process.env.TELEGRAM_BOT_TOKEN ? require("./recall").create(db) :
 const debts = recall ? require("./debts").create(db, { team: () => recall.managers("debts"), admins: recall.admins }) : null;
 // ERP lead tasks → Telegram reminders with buttons (leadTaskBot.js).
 const leadTasks = process.env.TELEGRAM_BOT_TOKEN ? require("./leadTaskBot").create(db) : null;
+// «Zadacha kechikdi — vazifalar foizi tushdi» to the seller and the owner (taskLate.js).
+const taskLate = require("./taskLate").create(db, { telegram: process.env.TELEGRAM_BOT_TOKEN ? require("./telegram").telegram : null });
 const assistant = require("./assistant").register(app, db, hr, groups, marketing, chief, tasks, targetolog, content, recall, debts, amocrm, claims, leadTasks);
 const { ERP_LEADS_ON, slugify, findByPhone: findByPhoneIn, createLead, startLead } = require("./leads");
 const { pickOpenLead, callStaffEmail, matchStaff, dueIn, needsCallback, normalizePhone: normalizeCallPhone, talkedSeconds, tasksDoneByTalk, talkLabel, acceptByCall } = require("./callLeads");
@@ -593,6 +595,7 @@ app.listen(PORT, () => {
     .catch((e) => console.error("bot_tasks migrate failed:", e.message));
   if (debts) debts.start();
   if (leadTasks) leadTasks.start();
+  taskLate.start();
   erpTasks.start();
   erpDaily.start();
   salesRank.start();

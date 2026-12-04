@@ -7,6 +7,7 @@ import { formatDate } from "../../lib/format";
 import { dateCodeOf } from "../../utils/attendanceCalculations";
 import { boostTips, canForecast, daysLeft, forecastPayout, monthLabel, monthProgress, num, rateLabel, short, so, type BoostTip, type KpiMonthStatus } from "../../lib/salesKpi";
 import { useKpiMonth, type KpiRow } from "./useKpiMonth";
+import TaskWhy from "./TaskWhy";
 import { NoTaskLeadsButton } from "../../components/amo/NoTaskLeads";
 
 // Mening KPI — a manager's own month, live: the money earned so far up
@@ -222,6 +223,7 @@ function Body({ row: r, month, threshold, all, setAll, taskLabel }: { row: KpiRo
         )}
         <LockNote row={r} threshold={threshold} live={live} />
       </div>
+      {taskLabel.startsWith("ERP") && <TaskWhy row={r} threshold={threshold} />}
 
       {/* Qanday ko'paytiraman */}
       {tips.length > 0 && (
