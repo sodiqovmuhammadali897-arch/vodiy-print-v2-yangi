@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import { CRM_COLUMNS, columnOf, dueLabel, isOldLead, matchesLead, needsTask, nextTask, taskState, type CrmColumn } from "../../../lib/crm";
-import { boardCounts, cardDate, passes, type BoardFilter, type BoardRow } from "../../../lib/boardFilters";
+import { agoLabel, boardCounts, cardDate, passes, type BoardFilter, type BoardRow } from "../../../lib/boardFilters";
 import { claimLead, moveToColumn } from "../../../lib/crmService";
 import { sectionLabel } from "../../../lib/crmSettings";
 import { formatMoney } from "../../../lib/format";
@@ -66,17 +66,19 @@ export default function MinimalBoard({ crm }: { crm: CrmData }) {
       if (!matchesLead(l, q)) continue;
       const col = columnOf(l, orders);
       if (!col) continue;
-      out.push({ lead: l, col, created_at: l.created_at, next: nextTask(myTasks, l.id) });
+      out.push({ lead: l, col, created_at: l.created_at, next: nextTask(myTasks, l.id), owned: !!l.assigned_to_email });
     }
     return out;
   }, [leads, owner, q, showOld, isAdmin, orders, myTasks, settingsVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   const counts = useMemo(() => boardCounts(rows), [rows]);
   const valueOf = (l: Lead) => (l.converted_order_id ? orders[l.converted_order_id]?.total_amount || 0 : Number(l.estimated_amount) || 0);
-  const total = useMemo(() => rows.reduce((s, r) => s + valueOf(r.lead), 0), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Only the leads someone owns: a seller's own, or (owner's view) everyone's.
+  const ownedRows = useMemo(() => rows.filter((r) => r.owned !== false), [rows]);
+  const total = useMemo(() => ownedRows.reduce((s, r) => s + valueOf(r.lead), 0), [ownedRows]); // eslint-disable-line react-hooks/exhaustive-deps
   const forecast = useMemo(() => {
-    const list = rows.filter((r) => r.col === "advance");
+    const list = ownedRows.filter((r) => r.col === "advance");
     return { n: list.length, sum: list.reduce((s, r) => s + valueOf(r.lead), 0) };
-  }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ownedRows]); // eslint-disable-line react-hooks/exhaustive-deps
   const byCol = useMemo(() => {
     const m = new Map<CrmColumn, (BoardRow & { lead: Lead })[]>();
     for (const c of CRM_COLUMNS) m.set(c.key, []);
@@ -126,6 +128,8 @@ export default function MinimalBoard({ crm }: { crm: CrmData }) {
     { key: "notask", label: "Zadachasiz", value: String(counts.notask), color: "text-[#e8b54a]" },
     { key: "late", label: "Muddati o'tgan", value: String(counts.late), color: "text-[#f0606a]" },
     { key: "new", label: "Yangi bugun / kecha", value: `${counts.newToday} / ${counts.newYesterday}`, color: "text-[#e6edf3]" },
+    // New leads nobody has taken yet — counted apart, never as «zadachasiz».
+    ...(counts.unclaimed ? [{ key: "unclaimed" as BoardFilter, label: "Qabul qilinmagan", value: String(counts.unclaimed), color: "text-[#4c9ffe]" }] : []),
   ];
   const active = STATS.find((s) => s.key === filter);
 
@@ -159,7 +163,7 @@ export default function MinimalBoard({ crm }: { crm: CrmData }) {
           </label>
         )}
         <div className="ml-auto text-sm text-[#8a9bab]">
-          {rows.length} lid: <b className="font-semibold text-[#e6edf3]">{money(total)}</b>
+          {ownedRows.length} lid: <b className="font-semibold text-[#e6edf3]">{money(total)}</b>
         </div>
         <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#4c9ffe] px-4 py-2 text-[13px] font-semibold uppercase tracking-wide text-white hover:bg-[#3b8ef0]">
           <Plus className="h-4 w-4" /> Yangi lid
@@ -233,10 +237,11 @@ export default function MinimalBoard({ crm }: { crm: CrmData }) {
                 {list.map(({ lead: l, next: nt }) => {
                   const st = nt ? taskState(nt) : null;
                   const order = l.converted_order_id ? orders[l.converted_order_id] : null;
-                  const noTask = !nt && needsTask(c.key);
-                  const task = nt ? dueLabel(nt) : noTask ? "Zadacha yo'q" : "";
-                  const tone = st === "late" ? "text-[#f0606a]" : noTask ? "text-[#e8b54a]" : "text-[#8a9bab]";
-                  const dot = st === "late" ? "bg-[#f0606a]" : st === "today" ? "bg-[#3fbf7f]" : noTask ? "bg-[#e8b54a]" : "bg-[#61738a]";
+                  const unclaimed = !l.assigned_to_email;
+                  const noTask = !nt && needsTask(c.key) && !unclaimed;
+                  const task = unclaimed ? `Qabul qilinmagan · ${agoLabel(l.created_at)}` : nt ? dueLabel(nt) : noTask ? "Zadacha yo'q" : "";
+                  const tone = unclaimed ? "text-[#4c9ffe]" : st === "late" ? "text-[#f0606a]" : noTask ? "text-[#e8b54a]" : "text-[#8a9bab]";
+                  const dot = unclaimed ? "bg-[#4c9ffe]" : st === "late" ? "bg-[#f0606a]" : st === "today" ? "bg-[#3fbf7f]" : noTask ? "bg-[#e8b54a]" : "bg-[#61738a]";
                   const isNew = c.key === "new";
                   const title = isNew ? l.brand || l.full_name || l.phone || l.lead_number : l.full_name || l.brand || l.phone || l.lead_number;
                   const link = order ? `→ ${order.order_number || "buyurtma"}` : [isNew ? "" : l.brand, l.lead_number].filter(Boolean).join(" · ");

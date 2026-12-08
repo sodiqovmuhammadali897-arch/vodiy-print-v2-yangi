@@ -782,6 +782,16 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   cards (name, date `cardDate`, blue brand · LID, tags, task dot + label,
   initials or «✓ Qabul qildim»; «Yangi» cards show Ism / Nechta / Mahsulot /
   Telefon / Manba). Drag, «Yo'qotildi» drop and the modals as before.
+- **Unclaimed leads out of the seller's numbers — 2026-12-08** (owner, with a
+  manager's Jarayon showing «Zadachasiz 13» = the 13 new leads nobody took:
+  «managerga faqat o'zining danniylarini ko'rsat … zadachasi qolmadimi, nol
+  tursin, yangini qabul qilsa keyin chiqsin»). A new lead's first task is
+  made unassigned (`leads.startLead`), and a seller can't read nobody's
+  tasks, so the card said «Zadacha yo'q». Now `BoardRow.owned` (assigned):
+  unowned rows count in no strip number but «Qabul qilinmagan» (shown when
+  > 0; also a filter), the «N lid: sum» and Prognoz count owned leads only,
+  and the card reads «Qabul qilinmagan · 25 daq oldin» (blue,
+  `boardFilters.agoLabel`). They still show in «Yangi» to be claimed.
 - **Sotuv bo'limi: a manager sees only their own — 2026-11-26** (owner:
   «sotuv bo'limida faqat bitta manager o'zini ma'lumotlari o'ziga
   ko'rinsin»): `useCrm` gives non-admins only their leads + untaken new ones

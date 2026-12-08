@@ -5,12 +5,19 @@ import type { LeadTask } from "./types";
 // «amoda tepada turgan bugungi zadacha, o'tib ketganlarni belgisa chiqadi»).
 // The numbers in the top strip count LEADS, so pressing one shows exactly
 // that many cards.
-export type BoardFilter = "" | "today" | "late" | "notask" | "new";
+export type BoardFilter = "" | "today" | "late" | "notask" | "new" | "unclaimed";
 
+// `owned` false = a new lead nobody has taken yet (no «Qabul qildim»). It is
+// shown in «Yangi» so a seller can take it, but counts in none of the strip's
+// numbers but «Qabul qilinmagan» (2026-12-08, the owner: «managerga faqat
+// o'zining danniylarini ko'rsat … zadachasi qolmadimi, nol tursin, yangini
+// qabul qilsa keyin chiqsin»). Its first task belongs to nobody yet, so the
+// seller can't see it — it is not «zadachasiz».
 export type BoardRow = {
   created_at: string;
   col: CrmColumn | null;
   next: Pick<LeadTask, "due_date" | "due_time"> | null;
+  owned?: boolean;
 };
 
 const tashDay = (ms: number) => new Date(ms + 5 * 3600e3).toISOString().slice(0, 10);
@@ -29,16 +36,22 @@ export function rowFlags(r: BoardRow, now = Date.now()) {
 
 export function passes(filter: BoardFilter, r: BoardRow, now = Date.now()): boolean {
   if (!filter) return true;
+  if (filter === "unclaimed") return r.owned === false;
+  if (r.owned === false) return false;
   const f = rowFlags(r, now);
   if (filter === "new") return f.newToday || f.newYesterday;
   return f[filter];
 }
 
 export function boardCounts(rows: BoardRow[], now = Date.now()) {
-  const c = { today: 0, late: 0, notask: 0, newToday: 0, newYesterday: 0 };
+  const c = { today: 0, late: 0, notask: 0, newToday: 0, newYesterday: 0, unclaimed: 0 };
   for (const r of rows) {
+    if (r.owned === false) {
+      c.unclaimed++;
+      continue;
+    }
     const f = rowFlags(r, now);
-    for (const k of Object.keys(c) as (keyof typeof c)[]) if (f[k]) c[k]++;
+    for (const k of ["today", "late", "notask", "newToday", "newYesterday"] as const) if (f[k]) c[k]++;
   }
   return c;
 }
@@ -54,4 +67,13 @@ export function cardDate(iso: string, now = Date.now()): string {
   if (day === tashDay(now - 86400000)) return `Kecha ${hm}`;
   const dm = `${day.slice(8, 10)}.${day.slice(5, 7)}`;
   return day.slice(0, 4) === tashDay(now).slice(0, 4) ? dm : `${dm}.${day.slice(0, 4)}`;
+}
+
+// «25 daq oldin», «3 soat oldin», «2 kun oldin».
+export function agoLabel(iso: string, now = Date.now()): string {
+  const min = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
+  if (!Number.isFinite(min)) return "";
+  if (min < 60) return `${min} daq oldin`;
+  if (min < 1440) return `${Math.floor(min / 60)} soat oldin`;
+  return `${Math.floor(min / 1440)} kun oldin`;
 }
