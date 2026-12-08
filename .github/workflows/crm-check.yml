@@ -84,6 +84,11 @@ jobs:
               const perLead = {};
               for (const t of tasks) perLead[t.lead_id] = (perLead[t.lead_id] || 0) + 1;
               console.log(`   open leads without an open task ${[...openIds].filter((id) => !perLead[id]).length}; leads with 3+ open tasks ${Object.values(perLead).filter((n) => n >= 3).length}`);
+              const offOwner = tasks.filter((t) => { const l = leadById.get(t.lead_id); return l && l.assigned_to_email && l.status !== "lost" && String(t.assigned_to_email || "").toLowerCase() !== String(l.assigned_to_email).toLowerCase(); });
+              console.log(`   open tasks not with the lead's mas'ul ${offOwner.length} (by holder ${JSON.stringify(count(offOwner, (t) => nameOf(t.assigned_to_email)))})`);
+              const moved = (await db.collection("lead_tasks").where("reassigned_at", ">=", "2026-12-08").get()).size;
+              const ownerCancel = (await db.collection("lead_tasks").where("result", "==", "Bekor: mas'ul o'zgardi").get()).size;
+              console.log(`   owner fix since 08.12: moved ${moved}, cancelled ${ownerCancel}`);
               const cancelled = (await db.collection("lead_tasks").where("cancelled", "==", true).get()).size;
               console.log(`   cancelled by switchover ${cancelled}`);
               const base = (await db.collection("crm_base").get()).docs.map((d) => d.data());

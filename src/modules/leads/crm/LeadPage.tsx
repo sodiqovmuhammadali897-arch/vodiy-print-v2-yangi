@@ -35,6 +35,7 @@ import {
   addLeadTask,
   claimLead,
   moveToColumn,
+  reassignLeadTasks,
   reopenLead,
   updateCrmLead,
 } from "../../../lib/crmService";
@@ -198,6 +199,9 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
         estimated_amount: Number(form.estimated_amount) || 0,
         ...(o ? { assigned_to_name: o.name } : {}),
       });
+      // A new mas'ul takes the lead's open tasks with it (2026-12-08).
+      if (o && (form.assigned_to_email || "").toLowerCase() !== (lead.assigned_to_email || "").toLowerCase())
+        await reassignLeadTasks(lead, { email: o.email, name: o.name }, tasks, actor);
     }, "Saqlandi");
   const move = (c: CrmColumn) =>
     run(async () => {

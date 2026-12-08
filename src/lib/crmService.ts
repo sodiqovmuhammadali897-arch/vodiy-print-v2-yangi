@@ -8,6 +8,7 @@ import { nextLeadNumber } from "./numbering";
 import { MANUAL_COLUMNS, columnLabel, taskTypeInfo, type CrmColumn } from "./crm";
 import type { CrmBaseDoc, Lead, LeadTask } from "./types";
 import { digitsOf, reopenFields } from "./crmBase";
+import { ownerFixText, ownerFixes } from "./taskOwner";
 
 export type Actor = { email: string; name: string };
 
@@ -172,6 +173,14 @@ export async function claimLead(lead: Lead, openTasks: LeadTask[], actor: Actor)
   });
   for (const task of openTasks) if (!task.assigned_to_email) await updateOne("lead_tasks", task.id, { assigned_to_email: actor.email, assigned_to_name: actor.name });
   await logLeadActivity(lead.id, `✅ ${actor.name} qabul qildi`, actor.email, actor.name);
+}
+
+// The mas'ul changed: the lead's open tasks go with it (src/lib/taskOwner.ts).
+// Tasks the actor can't see are fixed by the server within 30 minutes.
+export async function reassignLeadTasks(lead: Lead, owner: { email: string; name: string }, tasks: LeadTask[], actor: Actor): Promise<void> {
+  const fixes = ownerFixes(owner, tasks.filter((t) => t.lead_id === lead.id));
+  for (const f of fixes) await updateOne("lead_tasks", f.task.id, f.patch).catch(() => undefined);
+  await logLeadActivity(lead.id, ownerFixText(lead.assigned_to_name || lead.assigned_to_email || "", owner.name, fixes), actor.email, actor.name);
 }
 
 export async function reopenLead(lead: Lead, actor: Actor): Promise<void> {

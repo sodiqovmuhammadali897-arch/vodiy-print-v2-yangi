@@ -232,6 +232,41 @@ const tasksOfClosedLeads = (tasks, leads) => {
   return tasks.filter((t) => t.status === "open" && lost.has(t.lead_id));
 };
 
+// A lead's open tasks always belong to the lead's mas'ul (2026-12-08, the
+// owner: the admin saw a previous owner's overdue task the seller couldn't
+// see). For an open task on a lead with an owner, held by someone else or by
+// nobody: overdue and the owner already has another open task on the lead →
+// cancelled; otherwise it moves to the owner (overdue → today 18:00, or
+// tomorrow 10:00 after 18:00; not late for the new owner). The same rule as
+// src/lib/taskOwner.ts.
+const OWNER_CANCEL = "Bekor: mas'ul o'zgardi";
+const freshSlot = (now) => {
+  const today = dayOf(now);
+  return hmOf(now) < "18:00" ? { due_date: today, due_time: "18:00" } : { due_date: nextDay(today), due_time: "10:00" };
+};
+const tasksOffOwner = (tasks, leads, now) => {
+  const lead = new Map(leads.map((l) => [l.id, l]));
+  const open = tasks.filter((t) => t.status === "open" && !t.cancelled);
+  const ownerHas = new Set(open.map((t) => `${t.lead_id}|${key(t.assigned_to_email)}`));
+  const at = new Date(now).toISOString();
+  const out = [];
+  for (const t of open) {
+    const l = lead.get(t.lead_id);
+    const owner = l && key(l.assigned_to_email);
+    if (!owner || l.status === "lost" || key(t.assigned_to_email) === owner) continue;
+    const overdue = t.due_date && dueAt(t) < now;
+    if (overdue && ownerHas.has(`${t.lead_id}|${owner}`)) {
+      out.push({ task: t, lead: l, kind: "cancel", patch: { status: "done", cancelled: true, completed_at: at, result: OWNER_CANCEL } });
+      continue;
+    }
+    const patch = { assigned_to_email: l.assigned_to_email, assigned_to_name: l.assigned_to_name || l.assigned_to_email, reassigned_from: t.assigned_to_email || "", reassigned_at: at };
+    if (overdue) Object.assign(patch, freshSlot(now), { missed: null, missed_at: null, reminded: {}, late_alerted: null, late_kind: null });
+    out.push({ task: t, lead: l, kind: "move", patch });
+    ownerHas.add(`${t.lead_id}|${owner}`);
+  }
+  return out;
+};
+
 const create = (db, { telegram = null } = {}) => {
   let mainAt = 0;
   let main = false;
@@ -346,6 +381,29 @@ const create = (db, { telegram = null } = {}) => {
         }
         console.log(`[erpTasks] closed ${stale.length} open task(s) of closed leads`);
       }
+      const off = statsDue ? tasksOffOwner(data.tasks, data.leads, now) : [];
+      if (off.length) {
+        for (let i = 0; i < off.length; i += 200) {
+          const batch = db.batch();
+          for (const f of off.slice(i, i + 200)) {
+            batch.update(db.collection("lead_tasks").doc(f.task.id), f.patch);
+            Object.assign(f.task, f.patch);
+          }
+          await batch.commit();
+        }
+        const byLead = new Map();
+        for (const f of off) {
+          const r = byLead.get(f.lead.id) || { lead: f.lead, move: 0, cancel: 0 };
+          r[f.kind]++;
+          byLead.set(f.lead.id, r);
+        }
+        const at = new Date(now).toISOString();
+        for (const r of byLead.values()) {
+          const parts = [r.move ? `${r.move} ta zadacha mas'ul ${r.lead.assigned_to_name || r.lead.assigned_to_email}ga o'tkazildi` : "", r.cancel ? `${r.cancel} ta eski (muddati o'tgan) zadacha bekor qilindi — mas'ulda boshqa zadacha bor` : ""].filter(Boolean);
+          await db.collection("lead_activities").add({ lead_id: r.lead.id, text: `🔁 ${parts.join("; ")}`, actor_email: "system", actor_name: "Tizim", created_at: at }).catch(() => undefined);
+        }
+        console.log(`[erpTasks] owner fix: ${off.filter((f) => f.kind === "move").length} moved, ${off.filter((f) => f.kind === "cancel").length} cancelled`);
+      }
       if (statsDue) {
         statsAt = now;
         await writeStats(now, data);
@@ -364,4 +422,4 @@ const create = (db, { telegram = null } = {}) => {
   return { tick, start, erpIsMain };
 };
 
-module.exports = { create, lateRow, tasksOfClosedLeads, computeErpTasks, dealLists, morningText, eveningText, dealText, missedOnMove, needsTask, adminTasksText, adminDealsText };
+module.exports = { create, lateRow, tasksOfClosedLeads, tasksOffOwner, computeErpTasks, dealLists, morningText, eveningText, dealText, missedOnMove, needsTask, adminTasksText, adminDealsText };

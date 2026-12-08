@@ -792,6 +792,20 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   > 0; also a filter), the «N lid: sum» and Prognoz count owned leads only,
   and the card reads «Qabul qilinmagan · 25 daq oldin» (blue,
   `boardFilters.agoLabel`). They still show in «Yangi» to be claimed.
+- **Lead tasks follow the mas'ul — 2026-12-08** (owner, LID-553: the admin
+  saw Muhammadali's overdue 26.11 task on a lead now Nuriddin's, which the
+  seller couldn't see; «manager zadachani o'zgartirsa adminda ham o'zgarsin»;
+  approved «HA BOSHLA»). Rule (`src/lib/taskOwner.ts ownerFixes` = server
+  `erpTasks.tasksOffOwner`): an open task on a lead with a mas'ul (not lost),
+  held by someone else or nobody → moves to the mas'ul (`reassigned_from/at`);
+  an overdue one → today 18:00 (tomorrow 10:00 after 18:00) with `missed`,
+  `late_alerted`, `reminded` cleared — not late for the new owner; overdue
+  AND the mas'ul already has an open task there → cancelled «Bekor: mas'ul
+  o'zgardi». The lead card's save does it on a Mas'ul change
+  (`crmService.reassignLeadTasks`, timeline «Mas'ul o'zgardi: X → Y, N ta
+  zadacha o'tkazildi»); the server sweeps every 30 min (tasks the changer
+  couldn't see; timeline «🔁 …», actor «Tizim»). `crm-check.yml` prints
+  «open tasks not with the lead's mas'ul» and the moved/cancelled counts.
 - **Sotuv bo'limi: a manager sees only their own — 2026-11-26** (owner:
   «sotuv bo'limida faqat bitta manager o'zini ma'lumotlari o'ziga
   ko'rinsin»): `useCrm` gives non-admins only their leads + untaken new ones
