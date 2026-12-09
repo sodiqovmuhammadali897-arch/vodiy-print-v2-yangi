@@ -52,3 +52,16 @@ export function ownerFixText(fromName: string, toName: string, fixes: OwnerFix[]
   const parts = [moved ? `${moved} ta zadacha o'tkazildi` : "", cancelled ? `${cancelled} ta eski zadacha bekor qilindi` : ""].filter(Boolean);
   return `Mas'ul o'zgardi: ${fromName || "—"} → ${toName}${parts.length ? `, ${parts.join(", ")}` : ""}`;
 }
+
+// What everyone sees (2026-12-09, the owner: «admin profilida muddati o'tganni
+// xato ko'rsatyapsan, manager bajardi, ertagaga qo'ydi»): an open task on a
+// lead that has a mas'ul shows only when the mas'ul holds it — the admin sees
+// what the seller sees. Leads without a mas'ul show all their tasks; done
+// tasks stay as history. `owners` = lead id → mas'ul e-mail ("" = nobody).
+export function shownTask(t: Pick<LeadTask, "lead_id" | "status" | "assigned_to_email">, owners: Map<string, string>): boolean {
+  if (t.status !== "open") return true;
+  const owner = owners.get(t.lead_id);
+  return !owner || key(t.assigned_to_email) === owner;
+}
+
+export const ownersOf = (leads: { id: string; assigned_to_email?: string | null }[]) => new Map(leads.map((l) => [l.id, key(l.assigned_to_email)]));

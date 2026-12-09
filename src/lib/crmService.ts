@@ -1,6 +1,6 @@
 // Database side of the ERP's CRM (lib/crm.ts has the rules). Every change
 // to a lead also writes a line to its timeline (lead_activities).
-import { getOne, insertOne, listAll, updateOne } from "./firestoreDb";
+import { getOne, insertOne, listAll, listWhere, updateOne } from "./firestoreDb";
 import { logLeadActivity } from "./leadActivity";
 import { convertLeadToCustomer } from "./leadConversion";
 import { changeOrderStatus } from "./orderStatus";
@@ -171,7 +171,12 @@ export async function claimLead(lead: Lead, openTasks: LeadTask[], actor: Actor)
     first_contact_at: lead.first_contact_at || t,
     updated_at: t,
   });
-  for (const task of openTasks) if (!task.assigned_to_email) await updateOne("lead_tasks", task.id, { assigned_to_email: actor.email, assigned_to_name: actor.name });
+  // Nobody's tasks of this lead (a seller can read them since 2026-12-09) go
+  // with it at once — not only the ones on the screen.
+  const nobodys = await listWhere<LeadTask>("lead_tasks", "assigned_to_email", "").catch(() => [] as LeadTask[]);
+  const take = new Map<string, LeadTask>();
+  for (const task of [...openTasks, ...nobodys]) if (task.lead_id === lead.id && task.status === "open" && !task.assigned_to_email) take.set(task.id, task);
+  for (const task of take.values()) await updateOne("lead_tasks", task.id, { assigned_to_email: actor.email, assigned_to_name: actor.name });
   await logLeadActivity(lead.id, `✅ ${actor.name} qabul qildi`, actor.email, actor.name);
 }
 

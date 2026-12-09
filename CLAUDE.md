@@ -806,6 +806,16 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   zadacha o'tkazildi»); the server sweeps every 30 min (tasks the changer
   couldn't see; timeline «🔁 …», actor «Tizim»). `crm-check.yml` prints
   «open tasks not with the lead's mas'ul» and the moved/cancelled counts.
+  **2026-12-09** (owner, LID-1064 in the admin view: an overdue «Yangi lid —
+  qo'ng'iroq qiling» the seller never saw — the web «Qabul qildim» couldn't
+  take the lead's unassigned first task, a seller can't read nobody's tasks):
+  `useCrm` shows an open task on a lead with a mas'ul only when the mas'ul
+  holds it (`taskOwner.shownTask`/`ownersOf`) — the admin sees what the
+  seller sees; the rules let leads viewers read nobody's tasks
+  (`assigned_to_email == ''`), and `claimLead` also takes them
+  (`listWhere` assigned_to_email == ""). `lead-why.yml` (read only, input
+  LID) prints one lead's tasks/timeline (staff names only, masked) and who
+  holds the overdue tasks.
 - **Sotuv bo'limi: a manager sees only their own — 2026-11-26** (owner:
   «sotuv bo'limida faqat bitta manager o'zini ma'lumotlari o'ziga
   ko'rinsin»): `useCrm` gives non-admins only their leads + untaken new ones

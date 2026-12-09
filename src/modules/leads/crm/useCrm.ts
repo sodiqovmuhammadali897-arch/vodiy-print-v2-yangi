@@ -5,6 +5,7 @@ import { applyCrmSettings, type CrmSettingsDoc } from "../../../lib/crmSettings"
 import { useAuth } from "../../../lib/AuthContext";
 import type { Staff } from "../../../lib/permissions";
 import type { Lead, LeadTask, Order } from "../../../lib/types";
+import { ownersOf, shownTask } from "../../../lib/taskOwner";
 import type { Actor } from "../../../lib/crmService";
 
 // Live leads, lead tasks (own, or everyone's for an admin), the orders the
@@ -22,6 +23,8 @@ export function useCrm(enabled = true) {
   // counted (2026-12-03 — 137 overdue tasks hung on closed leads; the owner:
   // «muddati o'tgan 182 ta deyapsan, kimda u»).
   const [closedIds, setClosedIds] = useState<Set<string>>(new Set());
+  // Lead → its mas'ul: open tasks held by someone else are not shown (taskOwner.ts shownTask).
+  const [owners, setOwners] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState<string | null>(null);
   // Sotuv bo'limi → Sozlamalar: stages, names, types (crmSettings.ts). A new
   // version re-renders every CRM screen with the owner's names.
@@ -45,6 +48,7 @@ export function useCrm(enabled = true) {
       "leads",
       (rows) => {
         setClosedIds(new Set(rows.filter((l) => l.status === "lost").map((l) => l.id)));
+        setOwners(ownersOf(rows));
         setLeads(auth.isAdmin ? rows : rows.filter((l) => visibleToManager(l, email)));
       },
       undefined,
@@ -75,7 +79,7 @@ export function useCrm(enabled = true) {
         .sort((a, b) => a.name.localeCompare(b.name)),
     [staff],
   );
-  const liveTasks = useMemo(() => tasks.filter((t) => !closedIds.has(t.lead_id)), [tasks, closedIds]);
+  const liveTasks = useMemo(() => tasks.filter((t) => !closedIds.has(t.lead_id) && shownTask(t, owners)), [tasks, closedIds, owners]);
   return { leads, tasks: liveTasks, orders, sellers, actor, isAdmin: auth.isAdmin, email, error, settingsVersion };
 }
 export type CrmData = ReturnType<typeof useCrm>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRequire } from "module";
-import { ownerFixes, ownerFixText, freshSlot } from "../src/lib/taskOwner";
+import { ownerFixes, ownerFixText, freshSlot, ownersOf, shownTask } from "../src/lib/taskOwner";
 
 const require = createRequire(import.meta.url);
 const { tasksOffOwner } = require("../meta-webhook/erpTasks.js");
@@ -61,5 +61,19 @@ describe("tasksOffOwner (server sweep) — same rule", () => {
     const out = tasksOffOwner(tasks, leads, NOW);
     expect(out.map((f: any) => [f.task.id, f.kind])).toEqual([["a", "cancel"], ["e", "move"]]);
     expect(out[1].patch).toMatchObject({ assigned_to_email: "b@x.uz", due_date: "2026-12-08", due_time: "18:00", missed: null });
+  });
+});
+
+describe("shownTask — the admin sees what the seller sees", () => {
+  const owners = ownersOf([{ id: "L1", assigned_to_email: "Nuriddin@x.uz" }, { id: "L2", assigned_to_email: "" }]);
+  it("hides an open task on an owned lead held by nobody or someone else (LID-1064)", () => {
+    expect(shownTask({ lead_id: "L1", status: "open", assigned_to_email: "" }, owners)).toBe(false);
+    expect(shownTask({ lead_id: "L1", status: "open", assigned_to_email: "m@x.uz" }, owners)).toBe(false);
+    expect(shownTask({ lead_id: "L1", status: "open", assigned_to_email: "nuriddin@x.uz" }, owners)).toBe(true);
+  });
+  it("keeps done tasks, and every task of a lead with no mas'ul", () => {
+    expect(shownTask({ lead_id: "L1", status: "done", assigned_to_email: "" }, owners)).toBe(true);
+    expect(shownTask({ lead_id: "L2", status: "open", assigned_to_email: "" }, owners)).toBe(true);
+    expect(shownTask({ lead_id: "L9", status: "open", assigned_to_email: "" }, owners)).toBe(true);
   });
 });
