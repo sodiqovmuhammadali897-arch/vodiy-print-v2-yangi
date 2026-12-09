@@ -1,13 +1,9 @@
-import { Link } from "react-router-dom";
 import {
   AlertTriangle,
-  Building2,
   CheckCircle2,
   ExternalLink,
   Paperclip,
   PackageCheck,
-  Phone,
-  User,
 } from "lucide-react";
 import type { Brand, Customer, Holiday, Order, OrderFile, OrderProduct, OrderStatus } from "../../lib/types";
 import type { Staff } from "../../lib/permissions";
@@ -44,14 +40,15 @@ type PechatnikProps = {
 type Props = (DispatchProps | PechatnikProps) & {
   product: OrderProduct;
   order: Order;
-  customer: Customer | null;
-  brand: Brand | null;
+  customer?: Customer | null;
+  brand?: Brand | null;
   holidays: Holiday[];
   files: OrderFile[];
 };
 
 export default function ProductionProductCard(props: Props) {
-  const { product, order, customer, brand, holidays, files, mode } = props;
+  // customer / brand are no longer shown to production (2026-12-09).
+  const { product, order, holidays, files, mode } = props;
   const dl = deadlineInfo(order.deadline, holidays);
   const isTextile = product.category === "Textil";
   // Order lines created before this feature shipped don't have these
@@ -94,12 +91,8 @@ export default function ProductionProductCard(props: Props) {
     <div className="card space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <Link
-            to={`/orders/${order.id}`}
-            className="font-display text-lg font-extrabold text-brand-700 hover:underline"
-          >
-            {order.order_number || "-"}
-          </Link>
+          {/* No link to the order page: it shows the customer (2026-12-09). */}
+          <div className="font-display text-lg font-extrabold text-brand-700">{order.order_number || "-"}</div>
           <div className="text-sm font-medium text-ink-800">{order.title}</div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -111,25 +104,6 @@ export default function ProductionProductCard(props: Props) {
               <AlertTriangle className="h-3 w-3" /> Kechikkan
             </span>
           )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-        <div className="flex items-center gap-1.5 text-ink-700">
-          <User className="h-3.5 w-3.5 text-ink-400" />
-          {customer ? `${customer.first_name} ${customer.last_name}` : "Mijoz biriktirilmagan"}
-          {customer?.phone && (
-            <a
-              href={`tel:${customer.phone}`}
-              className="ml-1 flex items-center gap-1 text-xs text-ink-500 hover:text-brand-700"
-            >
-              <Phone className="h-3 w-3" /> {customer.phone}
-            </a>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 text-ink-700">
-          <Building2 className="h-3.5 w-3.5 text-ink-400" />
-          {brand?.name || "Brend yo'q"}
         </div>
       </div>
 

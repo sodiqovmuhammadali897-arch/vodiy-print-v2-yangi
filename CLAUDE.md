@@ -1050,6 +1050,23 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
     many on time bring it back; → admins a line with the %. Exempt months
     say «istisno». leadTaskBot's own «muddati o'tdi» is skipped while it
     runs; `TASK_LATE_ALERTS=off` turns it off.
+- **Ishlab chiqarish as a table — 2026-12-09** (owner: «zamonaviy,
+  tushunarli … mijoz shaxsiy ma'lumotlari ishlab chiqarishga ko'rinishi
+  shart emas … buyurtmalar paneli kabi ketma-ketlikda»; «mahsulot oniga Fayl
+  ustuni», «iconlar shartmas, ko'k havola»; mockup approved «boshla»):
+  `production/Production.tsx` + logic `src/lib/productionBoard.ts`
+  (`prodCounts`, `tabCounts`, `prodVisible`, `dueText`, `byColor`). Tiles
+  (Ishda · Kechikkan · Bugun/ertaga · Pechatnik biriktirilmagan (Textil
+  only) · Sifat nazoratida · Tayyor) are filters; status tabs; category /
+  company / printer (incl. «Biriktirilmagan») filters; search by ID or
+  product. Table ID · Mahsulot · Fayl (plain blue links, «fayl yo'q» red) ·
+  Soni · Kategoriya · Ishlab chiqaruvchi · Pechatnik (select, Textil only)
+  · Muddat · Holat · Menejer, most urgent first; a row opens the right panel
+  (product, colour/size groups, files, company/printer/status, Qabul
+  qilindi / Tayyor bo'ldi, «Buyurtmani to'liq ochish» only with orders
+  view). The page no longer reads customers or brands; the Pechatnik card
+  shows no customer, phone or brand and no order link. Owner did not answer
+  (brand hidden, manager kept, ID opens the panel — defaults taken).
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar
