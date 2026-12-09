@@ -1,0 +1,72 @@
+name: Lead tasks check (read only)
+
+# Why does a lead show an overdue task? Prints one lead's tasks (type, status,
+# who holds it — staff names only, due, created/done times), the system lines
+# of its timeline (digits and «…» masked), and, for all owned leads, who holds
+# their overdue tasks. No customer names, phones or notes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      lid:
+        description: "LID number, e.g. LID-1064"
+        required: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        uses: appleboy/ssh-action@v1
+        env:
+          LID: ${{ github.event.inputs.lid }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          envs: LID
+          command_timeout: 5m
+          script: |
+            SUDO="${{ secrets.SERVER_SUDO_PASSWORD }}"
+            echo "== server log, last 24h (owner fix / closed sweep)"
+            echo "$SUDO" | sudo -S journalctl -u meta-webhook --since "24 hours ago" --no-pager 2>/dev/null \
+              | grep -E "owner fix|closed .* open task" | cut -c1-200 | tail -20
+            cat > /tmp/vp-why.js <<'JS'
+            const admin = require("/opt/meta-webhook/node_modules/firebase-admin");
+            admin.initializeApp({ credential: admin.credential.cert(require("/opt/meta-webhook/service-account.json")) });
+            const db = admin.firestore();
+            const T = (iso) => (iso ? new Date(Date.parse(iso) + 5 * 3600e3).toISOString().slice(0, 16).replace("T", " ") : "—");
+            const mask = (s) => String(s || "").replace(/«[^»]*»/g, "«…»").replace(/\d{5,}/g, "#").slice(0, 90);
+            (async () => {
+              const staff = new Map((await db.collection("staff").get()).docs.map((d) => [d.id.toLowerCase(), d.data().full_name || "?"]));
+              const nm = (e) => (e ? staff.get(String(e).toLowerCase()) || "boshqa" : "hech kim");
+              const lid = String(process.env.LID || "").trim().toUpperCase();
+              const ls = (await db.collection("leads").where("lead_number", "==", lid).get()).docs;
+              console.log(`== ${lid}: ${ls.length} lead(s)`);
+              for (const d of ls) {
+                const l = d.data();
+                console.log(`   status=${l.status} mas'ul=${nm(l.assigned_to_email)} source=${l.source || "—"} created=${T(l.created_at)} first_contact=${T(l.first_contact_at)} updated=${T(l.updated_at)}`);
+                const ts = (await db.collection("lead_tasks").where("lead_id", "==", d.id).get()).docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+                for (const t of ts) console.log(`   task ${t.id.slice(0, 6)} ${t.type} ${t.status}${t.cancelled ? " (bekor)" : ""} holder=${nm(t.assigned_to_email)}${t.assigned_to_email && t.assigned_to_email.toLowerCase() === String(l.assigned_to_email || "").toLowerCase() ? " [mas'ul]" : ""} due=${t.due_date} ${t.due_time || ""} created=${T(t.created_at)} by=${nm(t.created_by_email)} done=${T(t.completed_at)} note_len=${String(t.note || "").length} result_len=${String(t.result || "").length}${t.reassigned_at ? ` reassigned ${T(t.reassigned_at)} from ${nm(t.reassigned_from)}` : ""}${t.missed ? " missed" : ""}`);
+                const acts = (await db.collection("lead_activities").where("lead_id", "==", d.id).get()).docs.map((x) => x.data()).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+                for (const a of acts) if (/^(Zadacha|Mas'ul|✅|🔁|📞|Yangi|Lid|Qabul|📥|🔗|Yo'qotildi)/.test(a.text || "")) console.log(`   act ${T(a.created_at)} ${a.actor_name || "?"}: ${mask(a.text)}`);
+                  else console.log(`   act ${T(a.created_at)} ${a.actor_name || "?"}: (izoh, ${String(a.text || "").length} belgi)`);
+              }
+              const leads = new Map((await db.collection("leads").get()).docs.map((d) => [d.id, d.data()]));
+              const open = (await db.collection("lead_tasks").where("status", "==", "open").get()).docs.map((d) => d.data());
+              const now = Date.now();
+              const dueAt = (t) => Date.parse(`${t.due_date}T${/^\d{2}:\d{2}$/.test(t.due_time || "") ? t.due_time : "23:59"}:00+05:00`);
+              const late = open.filter((t) => !t.cancelled && t.due_date && dueAt(t) < now);
+              const m = {};
+              for (const t of late) {
+                const l = leads.get(t.lead_id);
+                const k = !l ? "lid yo'q" : l.status === "lost" ? "yopilgan lid" : !l.assigned_to_email ? "mas'ulsiz lid" : !t.assigned_to_email ? "egali lid, zadacha hech kimda" : t.assigned_to_email.toLowerCase() === l.assigned_to_email.toLowerCase() ? `egali lid, mas'ulda (${nm(t.assigned_to_email)})` : "egali lid, boshqada";
+                m[k] = (m[k] || 0) + 1;
+              }
+              console.log(`== overdue open tasks now ${late.length}: ${JSON.stringify(m)}`);
+              const leadsLate = new Set(late.filter((t) => { const l = leads.get(t.lead_id); return l && l.assigned_to_email && l.status !== "lost"; }).map((t) => t.lead_id));
+              const alsoLater = [...leadsLate].filter((id) => open.some((t) => t.lead_id === id && !t.cancelled && t.due_date && dueAt(t) >= now));
+              console.log(`   owned leads with an overdue task ${leadsLate.size}; of them also have a later open task ${alsoLater.length}`);
+            })().catch((e) => console.log("check failed:", e.message));
+            JS
+            cd /opt/meta-webhook && node /tmp/vp-why.js; rm -f /tmp/vp-why.js
