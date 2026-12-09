@@ -1067,6 +1067,11 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   view). The page no longer reads customers or brands; the Pechatnik card
   shows no customer, phone or brand and no order link. Owner did not answer
   (brand hidden, manager kept, ID opens the panel — defaults taken).
+- **One font — 2026-12-09** (owner: «tizimdagi hamma shrift Inter qil»,
+  «hamma joyi, raqamlari»): Tailwind `display` and `mono` are Inter too (the
+  big numbers and headings used Manrope); AI Ofis css/canvas use Inter;
+  the Manrope @font-face lines and `public/fonts/manrope-*` are gone. Keep
+  every new screen, PDF and mockup in Inter.
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar

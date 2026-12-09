@@ -52,7 +52,7 @@ const FRONT = 2.8;
 const LANE = 0.35;
 const W = 24;
 const D = 16;
-const FONT = '"Manrope", "Inter", system-ui, sans-serif';
+const FONT = '"Inter", system-ui, sans-serif';
 
 const AGENT_DEFS: AgentDef[] = [
   { id: "it", x: -7.5, z: BACK, shirt: "#2a9d8f", skin: "#f1c7a0", hair: "#2b1d16", hat: "headset", zone: "SERVER XONASI", zoneColor: "#1d3b4f", rug: 3.0 },

@@ -6,7 +6,9 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Inter"', "system-ui", "sans-serif"],
-        display: ['"Manrope"', '"Inter"', "system-ui", "sans-serif"],
+        // One font for the whole system (2026-12-09, the owner: «tizimdagi hamma shrift Inter qil»).
+        display: ['"Inter"', "system-ui", "sans-serif"],
+        mono: ['"Inter"', "system-ui", "sans-serif"],
       },
       colors: {
         brand: {
