@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Lock, PackageCheck, Printer, Search, X } from "lucide-react";
 import { listAll, subscribeAll, updateOne } from "../../lib/firestoreDb";
-import type { Holiday, Order, OrderFile, OrderProduct, OrderStatus } from "../../lib/types";
+import type { Brand, Holiday, Order, OrderFile, OrderProduct, OrderStatus } from "../../lib/types";
 import type { Staff } from "../../lib/permissions";
 import { ORDER_CLOSED_STATUSES, PRODUCTION_COMPANIES, PRODUCTION_LINE_STATUSES } from "../../lib/orderConstants";
 import { useAuth } from "../../lib/AuthContext";
@@ -29,7 +29,8 @@ import ProductionBadge from "../../components/ui/ProductionBadge";
 // buyurtmalar paneli kabi ketma-ketlikda»; mockup approved «boshla»): one
 // table row per order line, the most urgent first, a «Fayl» column next to
 // the product (plain blue links), and a right panel for the line. No
-// customer name, phone, brand or price is read or shown here.
+// customer name, phone or price is read or shown here. The brand is shown
+// (2026-12-09, the owner: «brend degan ustun ham qo'sh») — the logo is printed.
 type Row = ProdRow & { product: OrderProduct; order: Order };
 
 const TONE: Record<string, string> = { rose: "text-rose-600", amber: "text-amber-700", emerald: "text-emerald-700", "": "text-ink-400" };
@@ -42,6 +43,7 @@ export default function Production() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<OrderProduct[]>([]);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [files, setFiles] = useState<OrderFile[]>([]);
   const [printers, setPrinters] = useState<Staff[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,13 +53,15 @@ export default function Production() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [holidaysData, filesData, staffData] = await Promise.all([
+      const [holidaysData, filesData, staffData, brandsData] = await Promise.all([
         listAll<Holiday>("holidays"),
         listAll<OrderFile>("order_files"),
         listAll<Staff>("staff", { orderBy: ["full_name", "asc"] }),
+        listAll<Brand>("brands").catch(() => [] as Brand[]),
       ]);
       if (cancelled) return;
       setHolidays(holidaysData);
+      setBrands(brandsData);
       setFiles(filesData);
       setPrinters(staffData.filter((s) => s.role === "admin" || s.permissions?.pechatnik?.edit));
     })().catch(() => undefined);
@@ -74,6 +78,8 @@ export default function Production() {
   }, []);
 
   const ordersMap = useMemo(() => new Map(orders.map((o) => [o.id, o])), [orders]);
+  const brandsMap = useMemo(() => new Map(brands.map((b) => [b.id, b])), [brands]);
+  const brandOf = (o: Order) => (o.brand_id ? brandsMap.get(o.brand_id) || null : null);
   const filesOf = useMemo(() => {
     const map = new Map<string, OrderFile[]>();
     for (const file of files) map.set(file.order_id, [...(map.get(file.order_id) || []), file]);
@@ -99,11 +105,11 @@ export default function Production() {
         overdue: !!dl?.overdue,
         daysLeft: dl ? (dl.overdue ? -dl.days : dl.days) : null,
         deadline: order.deadline || null,
-        text: `${order.order_number || ""} ${product.product_name || ""}`,
+        text: `${order.order_number || ""} ${product.product_name || ""} ${(order.brand_id && brandsMap.get(order.brand_id)?.name) || ""}`,
       });
     }
     return out;
-  }, [products, ordersMap, holidays]);
+  }, [products, ordersMap, holidays, brandsMap]);
 
   const counts = useMemo(() => prodCounts(rows), [rows]);
   const tabs = useMemo(() => tabCounts(rows), [rows]);
@@ -253,7 +259,7 @@ export default function Production() {
           <input
             value={f.q}
             onChange={(e) => setF((s) => ({ ...s, q: e.target.value }))}
-            placeholder="ID yoki mahsulot…"
+            placeholder="ID, brend yoki mahsulot…"
             className="w-48 bg-transparent text-sm outline-none placeholder-ink-400"
           />
         </div>
@@ -272,6 +278,7 @@ export default function Production() {
               <thead className="bg-ink-50/60">
                 <tr>
                   <th className="table-th">ID</th>
+                  <th className="table-th">Brend</th>
                   <th className="table-th">Mahsulot</th>
                   <th className="table-th">Fayl</th>
                   <th className="table-th text-right">Soni</th>
@@ -296,6 +303,7 @@ export default function Production() {
                       <td className={`whitespace-nowrap px-3 py-2.5 font-display font-extrabold text-brand-700 ${r.overdue && r.status !== "ready" ? "shadow-[inset_3px_0_0_#e11d48]" : ""}`}>
                         {r.order.order_number || "—"}
                       </td>
+                      <td className="max-w-[180px] truncate whitespace-nowrap px-3 py-2.5 text-ink-700">{brandOf(r.order)?.name || <span className="text-ink-400">—</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <span className="font-semibold text-ink-800">{r.product.product_name || "—"}</span>
                         {v && <span className="chip ml-1.5 bg-ink-100 text-ink-600">{v}</span>}
@@ -329,7 +337,10 @@ export default function Production() {
             <aside className="card fixed inset-y-0 right-0 z-50 w-full max-w-sm space-y-3 overflow-y-auto p-4 xl:static xl:z-auto xl:h-fit xl:max-w-none">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-display font-extrabold text-brand-700">{open.order.order_number || "—"}</div>
+                  <div className="font-display font-extrabold text-brand-700">
+                    {open.order.order_number || "—"}
+                    {brandOf(open.order) && <span className="ml-2 font-semibold text-ink-600">· {brandOf(open.order)!.name}</span>}
+                  </div>
                   <h2 className="font-display text-xl font-bold text-ink-900">
                     {open.product.product_name || "—"} × {(open.product.quantity || 0).toLocaleString("ru-RU")}
                   </h2>
@@ -391,6 +402,11 @@ export default function Production() {
               <div className="rounded-xl bg-ink-50 p-3 text-sm">
                 <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Maket va fayllar</div>
                 {fileLinks(open.product)}
+                {brandOf(open.order)?.logo_url && (
+                  <a href={brandOf(open.order)!.logo_url} target="_blank" rel="noreferrer" className="mt-1 block text-sm text-blue-600 underline underline-offset-2">
+                    Brend logotipi
+                  </a>
+                )}
               </div>
 
               <div className="space-y-2 rounded-xl bg-ink-50 p-3 text-sm">

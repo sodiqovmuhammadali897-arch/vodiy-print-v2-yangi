@@ -1065,8 +1065,11 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   (product, colour/size groups, files, company/printer/status, Qabul
   qilindi / Tayyor bo'ldi, «Buyurtmani to'liq ochish» only with orders
   view). The page no longer reads customers or brands; the Pechatnik card
-  shows no customer, phone or brand and no order link. Owner did not answer
-  (brand hidden, manager kept, ID opens the panel — defaults taken).
+  shows no customer, phone or brand and no order link. Manager kept, ID
+  opens the panel. **Brend column added the same day** (owner: «brend degan
+  ustun ham qo'sh»): ID · Brend · Mahsulot …, from `brands` (production may
+  read it); the panel shows the brand and «Brend logotipi» (logo_url);
+  search covers the brand.
 - **One font — 2026-12-09** (owner: «tizimdagi hamma shrift Inter qil»,
   «hamma joyi, raqamlari»): Tailwind `display` and `mono` are Inter too (the
   big numbers and headings used Manrope); AI Ofis css/canvas use Inter;
