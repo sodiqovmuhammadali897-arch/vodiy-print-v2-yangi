@@ -334,7 +334,7 @@ export default function Production() {
         {open && (
           <>
             <div className="fixed inset-0 z-40 bg-black/30 xl:hidden" onClick={() => setOpenId(null)} />
-            <aside className="card fixed inset-y-0 right-0 z-50 w-full max-w-sm space-y-3 overflow-y-auto p-4 xl:static xl:z-auto xl:h-fit xl:max-w-none">
+            <aside className="card fixed inset-y-0 right-0 z-50 w-full max-w-sm space-y-3 overflow-y-auto p-4 xl:sticky xl:top-4 xl:bottom-auto xl:z-auto xl:max-h-[calc(100vh-6rem)] xl:self-start xl:max-w-none">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="font-display font-extrabold text-brand-700">

@@ -1069,7 +1069,9 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   opens the panel. **Brend column added the same day** (owner: «brend degan
   ustun ham qo'sh»): ID · Brend · Mahsulot …, from `brands` (production may
   read it); the panel shows the brand and «Brend logotipi» (logo_url);
-  search covers the brand.
+  search covers the brand. The panel is sticky on computers (`xl:sticky xl:top-4`,
+  own scroll) — owner: a row picked low in the list opened the panel at the
+  top of the page, out of sight.
 - **One font — 2026-12-09** (owner: «tizimdagi hamma shrift Inter qil»,
   «hamma joyi, raqamlari»): Tailwind `display` and `mono` are Inter too (the
   big numbers and headings used Manrope); AI Ofis css/canvas use Inter;
