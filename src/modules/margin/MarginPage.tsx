@@ -24,6 +24,7 @@ import {
 import type { Customer, Order, OrderCost, OrderPayment, OrderProduct, Product, ProductCost } from "../../lib/types";
 import StatCard from "../../components/ui/StatCard";
 import AsyncState from "../../components/ui/AsyncState";
+import { cleanNumber, showNumber } from "../../lib/numInput";
 
 type View = "orders" | "products" | "managers";
 type Filter = "all" | "missing" | "costed" | "low" | "loss";
@@ -750,7 +751,7 @@ function CostInput({ value, onSave, busy, label, digits = 0, wide = false }: { v
       } ${busy ? "opacity-60" : ""}`}
       value={text}
       placeholder="—"
-      onChange={(e) => setText(e.target.value)}
+      onChange={(e) => setText(showNumber(cleanNumber(e.target.value, digits > 0)))}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();

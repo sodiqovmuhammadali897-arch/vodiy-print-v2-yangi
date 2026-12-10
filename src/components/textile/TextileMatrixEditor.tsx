@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { TEXTILE_COLORS, TEXTILE_SIZES } from "../../lib/orderConstants";
 import { emptySizeMatrixQty, type SizeMatrixRow } from "../../lib/textileMatrix";
+import NumInput from "../ui/NumInput";
 
 type Props = {
   rows: SizeMatrixRow[];
@@ -97,13 +98,11 @@ export default function TextileMatrixEditor({ rows, onChange }: Props) {
                   </td>
                   {TEXTILE_SIZES.map((size) => (
                     <td key={size} className="px-1 py-1">
-                      <input
-                        type="number"
-                        min={0}
+                      <NumInput
                         className="w-16 rounded-lg border border-ink-200 px-1.5 py-1 text-center text-sm"
-                        value={row.qty[size] || ""}
-                        onChange={(e) =>
-                          setCell(row.color, size, Math.max(0, Number(e.target.value) || 0))
+                        value={row.qty[size]}
+                        onValue={(n) =>
+                          setCell(row.color, size, n)
                         }
                       />
                     </td>

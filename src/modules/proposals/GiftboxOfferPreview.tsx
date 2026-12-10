@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
 import { Check, Clock, Gift, PencilLine } from "lucide-react";
 import type { CompanySettings, Proposal } from "../../lib/types";
-import { formatMoney } from "../../lib/format";
+import { formatMoney, groupDigits } from "../../lib/format";
 import { ProposalFooter, isoDate } from "./ProposalPreview";
 
 // The gift box offer the manager sends the customer as a PNG — the same
@@ -61,7 +61,7 @@ const GiftboxOfferPreview = forwardRef<HTMLDivElement, Props>(({ proposal, compa
             <div className="text-xs font-bold uppercase tracking-wide opacity-90">1 dona narxi</div>
             <div className="mt-0.5 font-display text-2xl font-extrabold">{formatMoney(g?.unit_price || 0)}</div>
             <div className="mt-1.5 text-[13px] opacity-90">
-              {Number(g?.quantity || 0).toLocaleString("uz-UZ")} dona · jami <b>{formatMoney(proposal.total)}</b>
+              {groupDigits(Number(g?.quantity || 0))} dona · jami <b>{formatMoney(proposal.total)}</b>
             </div>
           </div>
           {g?.photo?.url && <OfferPhotoBox photo={g.photo} />}

@@ -7,6 +7,7 @@ import { exportNodeToPng } from "../../lib/exportPng";
 import { printProductPrice, shareProductPrice } from "./productExport";
 import { quoteForQuantity } from "../../lib/priceCalculations";
 import ProductCustomerPrice from "./ProductCustomerPrice";
+import NumInput from "../../components/ui/NumInput";
 
 type Props = {
   product: Product;
@@ -53,12 +54,11 @@ export default function ProductCustomerView({ product, onClose }: Props) {
           <span className="chip bg-brand-600 text-white">Mijozga ko'rsatish rejimi</span>
           <div>
             <label className="sr-only">Tiraj</label>
-            <input
-              type="number"
+            <NumInput
               className="input w-28 !py-1.5"
               placeholder="Tiraj"
-              value={quantity || ""}
-              onChange={(e) => setQuantity(Number(e.target.value) || 0)}
+              value={quantity}
+              onValue={(n) => setQuantity(n)}
             />
           </div>
         </div>

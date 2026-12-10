@@ -9,6 +9,7 @@
 //     debt aging, breakdowns by region / source / product, advertising
 //     cost per lead and per new customer, a 30-day cash outlook and the
 //     recurring expenses (ijara, maosh …) entered or not this month.
+import { groupDigits } from "./format";
 import type { Customer, Expense, Order, OrderCost, OrderPayment, OrderProduct, StatusHistoryEntry } from "./types";
 import { buildMarginRows, COST_EXPENSE_CATEGORIES, COST_TRACKING_FROM, profitBreakdown, summarize, type MarginRow } from "./margin";
 import { isSale, saleDay, tashkentDay } from "./salesPeriod";
@@ -185,7 +186,7 @@ export function dataQuality(
 ): Issue[] {
   const out: Issue[] = [];
   if (input.withCost && t.missingLines > 0)
-    out.push({ key: "cost", level: "critical", title: `${t.missingLines} ta qatorda tannarx yo'q`, detail: `${Math.round(t.missingRevenue).toLocaleString("uz-UZ")} so'm savdo tannarxsiz — foyda shu qismga baland chiqadi.`, link: "/margin" });
+    out.push({ key: "cost", level: "critical", title: `${t.missingLines} ta qatorda tannarx yo'q`, detail: `${groupDigits(Math.round(t.missingRevenue))} so'm savdo tannarxsiz — foyda shu qismga baland chiqadi.`, link: "/margin" });
   if (opts.monthLike) {
     const exp = input.expenses.filter((e) => inSpan(day(e.date), span));
     const missing = MONTHLY_CATEGORIES.filter((c) => !exp.some((e) => e.category === c));

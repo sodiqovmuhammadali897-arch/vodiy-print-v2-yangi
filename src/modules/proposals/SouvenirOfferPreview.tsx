@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
 import { Clock, PencilLine, Stamp } from "lucide-react";
 import type { CompanySettings, Proposal } from "../../lib/types";
-import { formatMoney } from "../../lib/format";
+import { formatMoney, groupDigits } from "../../lib/format";
 import { ProposalFooter, isoDate } from "./ProposalPreview";
 
 // The souvenir offer the manager sends the customer as a PNG — the same look
@@ -56,7 +56,7 @@ const SouvenirOfferPreview = forwardRef<HTMLDivElement, Props>(({ proposal, comp
                 </div>
                 <div className="mt-0.5 text-xs font-semibold text-emerald-700">{r.logo ? "logo bilan" : "logosiz"}</div>
               </td>
-              <td className="px-3 py-4 align-top text-right">{Number(r.qty).toLocaleString("uz-UZ")}</td>
+              <td className="px-3 py-4 align-top text-right">{groupDigits(Number(r.qty))}</td>
               <td className="px-3 py-4 align-top text-right font-semibold">{formatMoney(r.unit_price)}</td>
               <td className="px-3 py-4 align-top text-right font-bold">{formatMoney(r.unit_price * r.qty)}</td>
             </tr>

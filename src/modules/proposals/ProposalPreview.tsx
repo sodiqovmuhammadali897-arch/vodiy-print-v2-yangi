@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
 import { ClipboardList, Mail, MapPin, Phone } from "lucide-react";
 import type { Brand, CompanySettings, Customer, Proposal } from "../../lib/types";
-import { formatMoney } from "../../lib/format";
+import { formatMoney, groupDigits } from "../../lib/format";
 
 // The director's signature (fonsiz PNG, from a photo), used unless
 // Sozlamalar → Kompaniya has its own "Imzo rasmi URL". The file name is
@@ -102,7 +102,7 @@ const ProposalPreview = forwardRef<HTMLDivElement, Props>(
                 <td className="px-3 py-4 align-top text-ink-500">{i + 1}</td>
                 <td className="px-3 py-4 align-top font-medium">{it.name || "-"}</td>
                 <td className="px-3 py-4 align-top text-right">
-                  {Number(it.quantity).toLocaleString("uz-UZ")}
+                  {groupDigits(Number(it.quantity))}
                 </td>
                 <td className="px-3 py-4 align-top text-right font-semibold">
                   {formatMoney(it.price)}

@@ -4,6 +4,7 @@ import { insertOne, updateOne } from "../../lib/firestoreDb";
 import type { WarehouseItem, WarehouseTransactionType } from "../../lib/types";
 import { useAuth } from "../../lib/AuthContext";
 import Modal from "../../components/ui/Modal";
+import NumInput from "../../components/ui/NumInput";
 
 type Props = {
   open: boolean;
@@ -119,11 +120,10 @@ export default function WarehouseTransactionModal({ open, onClose, item, default
         </div>
         <div>
           <label className="label">Miqdor ({item.unit})</label>
-          <input
-            type="number"
+          <NumInput decimals
             className="input"
-            value={quantity || ""}
-            onChange={(e) => setQuantity(Number(e.target.value) || 0)}
+            value={quantity}
+            onValue={(n) => setQuantity(n)}
           />
         </div>
         <div>

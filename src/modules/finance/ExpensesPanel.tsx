@@ -8,6 +8,7 @@ import { useAuth } from "../../lib/AuthContext";
 import Modal from "../../components/ui/Modal";
 import AsyncState from "../../components/ui/AsyncState";
 import SimpleDonutChart, { type DonutSlice } from "../../components/ui/SimpleDonutChart";
+import NumInput from "../../components/ui/NumInput";
 
 const CATEGORY_COLORS = [
   "#4f46e5",
@@ -349,11 +350,10 @@ function ExpenseFormModal({ open, onClose, expense, vendors, onVendorCreated, on
 
         <div>
           <label className="label">Summa *</label>
-          <input
-            type="number"
+          <NumInput hint
             className="input"
-            value={amount || ""}
-            onChange={(e) => setAmount(Number(e.target.value) || 0)}
+            value={amount}
+            onValue={(n) => setAmount(n)}
           />
         </div>
         <div>

@@ -21,6 +21,7 @@ import { formatMoney } from "../../lib/format";
 import ProposalPreview from "./ProposalPreview";
 import { exportProposalPdf, exportProposalPng } from "./exportProposal";
 import { useAuth } from "../../lib/AuthContext";
+import NumInput from "../../components/ui/NumInput";
 
 const genNumber = () => {
   const d = new Date();
@@ -331,13 +332,12 @@ export default function ProposalEditor() {
               </div>
               <div>
                 <label className="label">Chegirma (so'm)</label>
-                <input
-                  type="number"
+                <NumInput
                   className="input"
-                  value={proposal.discount || ""}
-                  onChange={(e) =>
+                  value={proposal.discount}
+                  onValue={(n) =>
                     setProposal((p) =>
-                      recompute({ ...p, discount: Number(e.target.value) || 0 }),
+                      recompute({ ...p, discount: n }),
                     )
                   }
                 />
@@ -417,23 +417,21 @@ export default function ProposalEditor() {
                   </div>
                   <div className="col-span-4 md:col-span-2">
                     <label className="label">Miqdor</label>
-                    <input
-                      type="number"
+                    <NumInput
                       className="input"
                       value={it.quantity}
-                      onChange={(e) =>
-                        setItem(i, { quantity: Number(e.target.value) || 0 })
+                      onValue={(n) =>
+                        setItem(i, { quantity: n })
                       }
                     />
                   </div>
                   <div className="col-span-4 md:col-span-3">
                     <label className="label">Narxi</label>
-                    <input
-                      type="number"
+                    <NumInput
                       className="input"
                       value={it.price}
-                      onChange={(e) =>
-                        setItem(i, { price: Number(e.target.value) || 0 })
+                      onValue={(n) =>
+                        setItem(i, { price: n })
                       }
                     />
                   </div>

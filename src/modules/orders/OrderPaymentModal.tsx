@@ -5,6 +5,8 @@ import { computeOrderTotals } from "../../lib/orderCalculations";
 import type { Order, OrderPayment, OrderProduct } from "../../lib/types";
 import { PAYMENT_TYPES } from "../../lib/orderConstants";
 import { useAuth } from "../../lib/AuthContext";
+import NumInput from "../../components/ui/NumInput";
+import { formatMoney } from "../../lib/format";
 
 type Props = {
   open: boolean;
@@ -21,6 +23,9 @@ export default function OrderPaymentModal({ open, onClose, order, onSaved }: Pro
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // What is still unpaid — read fresh when the window opens (2026-12-10, the
+  // owner: «qoldiqni qo'shish knopka … bosa qoldig'i qo'yiladi»).
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -29,8 +34,16 @@ export default function OrderPaymentModal({ open, onClose, order, onSaved }: Pro
       setDate(new Date().toISOString().slice(0, 10));
       setNote("");
       setError(null);
+      setRemaining(order ? Math.max(0, Number(order.remaining_amount) || 0) : null);
+      if (order)
+        void Promise.all([
+          listWhere<OrderProduct>("order_products", "order_id", order.id),
+          listWhere<OrderPayment>("order_payments", "order_id", order.id),
+        ])
+          .then(([products, payments]) => setRemaining(Math.max(0, computeOrderTotals(products, order.discount_amount, payments).remaining)))
+          .catch(() => undefined);
     }
-  }, [open, order?.id]);
+  }, [open, order?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async () => {
     if (!order) return;
@@ -87,14 +100,16 @@ export default function OrderPaymentModal({ open, onClose, order, onSaved }: Pro
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className="label">Summa *</label>
-          <input
-            className="input"
-            type="number"
-            min="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="0"
-          />
+          <NumInput value={amount} onValue={(_, plain) => setAmount(plain)} placeholder="0" hint />
+          {remaining !== null && remaining > 0 && (
+            <button
+              type="button"
+              className="mt-1.5 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100"
+              onClick={() => setAmount(String(Math.round(remaining)))}
+            >
+              Qoldiqni qo'shish · {formatMoney(remaining)}
+            </button>
+          )}
         </div>
         <div>
           <label className="label">To'lov turi</label>

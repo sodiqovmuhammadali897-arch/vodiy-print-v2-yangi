@@ -11,6 +11,7 @@ import GiftboxOfferPreview from "./GiftboxOfferPreview";
 import OfferPhotoField from "./OfferPhotoField";
 import ItemsList from "../giftbox/ItemsList";
 import { exportProposalPdf, exportProposalPng } from "./exportProposal";
+import NumInput from "../../components/ui/NumInput";
 
 // A gift box offer for a customer (the owner's request, 2026-11-10): the
 // manager types the box's name and market price, ticks the items, types the
@@ -231,7 +232,7 @@ export default function GiftboxOfferEditor() {
 
               <div>
                 <label className="label">Soni</label>
-                <input className="input" inputMode="numeric" value={g.quantity || ""} onChange={(e) => apply({ quantity: Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0) })} />
+                <NumInput className="input" value={g.quantity} onValue={(n) => apply({ quantity: n })} />
               </div>
               <div>
                 <label className="label">Tayyor bo'ladi</label>
@@ -259,13 +260,12 @@ export default function GiftboxOfferEditor() {
                 {canPrice && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-600">
                     <span>Narxni qo'lda o'zgartirish (faqat sizga):</span>
-                    <input
+                    <NumInput
                       className="input w-32 py-1"
-                      inputMode="numeric"
-                      value={g.unit_price || ""}
-                      onChange={(e) => {
+                      value={g.unit_price}
+                      onValue={(n) => {
                         setPriceManual(true);
-                        apply({ unit_price: Number(e.target.value.replace(/\D/g, "")) || 0 }, { manual: true });
+                        apply({ unit_price: n }, { manual: true });
                       }}
                     />
                     {priceManual && (

@@ -5,6 +5,7 @@ import { useAuth } from "../../../lib/AuthContext";
 import { EXPENSE_CATEGORIES, VENDOR_EXPENSE_CATEGORY } from "../../../lib/orderConstants";
 import { formatMoney, formatMoneyShort } from "../../../lib/format";
 import type { TemplateState } from "../../../lib/financeDash";
+import NumInput from "../../../components/ui/NumInput";
 
 // Doimiy xarajatlar: ijara, maosh, internet … are set up once
 // (expense_templates); each month the card shows which were entered, and
@@ -140,7 +141,7 @@ export default function TemplatesCard({ states, month, today, canEdit, onChanged
                 <option key={c}>{c}</option>
               ))}
             </select>
-            <input className="input" inputMode="numeric" placeholder="Summa, so'm" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            <NumInput className="input" placeholder="Summa, so'm" value={form.amount} onValue={(_, plain) => setForm({ ...form, amount: plain })} hint />
           </div>
           <label className="flex items-center gap-2 text-xs text-ink-600">
             Har oyning

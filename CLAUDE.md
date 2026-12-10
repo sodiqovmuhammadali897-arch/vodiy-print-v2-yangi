@@ -1077,6 +1077,21 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   big numbers and headings used Manrope); AI Ofis css/canvas use Inter;
   the Manrope @font-face lines and `public/fonts/manrope-*` are gone. Keep
   every new screen, PDF and mockup in Inter.
+- **Grouped numbers + «Qoldiqni qo'shish» — 2026-12-10** (owner: «ichidagi
+  raqamlar 130 000, 13 000 000 shunaqa stilda ajrab tursin»; mockup approved
+  with «qoldiqni qo'shish knopka qo'sh»): `components/ui/NumInput.tsx` (logic
+  `src/lib/numInput.ts`: `cleanNumber`, `showNumber`, `caretAfter`) — a text
+  field that groups digits while typing («1 360 000», caret kept), hands the
+  page a plain number (`onValue(n, plain)`), `decimals` for «2,5», `hint`
+  adds «1,36 mln so'm» (`format.sumHint`) from a million. Used for every sum
+  and quantity (order lines, delivery, payments, discounts, expenses,
+  suppliers, historical orders, plans, product tiers/costs, proposals, gift
+  box/souvenir, warehouse, textile matrix, expense templates); the Marja cost
+  box groups too. Percent, minutes, days and coordinates stay plain.
+  `format.groupDigits` / `formatMoney` now group with a no-break space in
+  every browser (the browser's "uz-UZ" gave «1,036,585» on some computers).
+  To'lov qabul qilish: «Qoldiqni qo'shish · N so'm» fills the order's unpaid
+  rest (computed fresh from its products and payments when the window opens).
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar

@@ -18,6 +18,7 @@ import SouvenirPicker from "./SouvenirPicker";
 import { priceFor, souvenirPrice, type GiftboxPrices } from "../../../lib/giftbox";
 import { useAuth } from "../../../lib/AuthContext";
 import { canGiftbox } from "../../../lib/rolePermissions";
+import NumInput from "../../../components/ui/NumInput";
 
 type Props = {
   index: number;
@@ -372,13 +373,11 @@ export default function ProductLineItem({
         </div>
         <div className="col-span-4 md:col-span-2">
           <label className="label">Soni</label>
-          <input
-            type="number"
+          <NumInput
             className="input"
-            value={product.quantity || ""}
+            value={product.quantity}
             disabled={hasBreakdown}
-            onChange={(e) => {
-              const qty = Number(e.target.value) || 0;
+            onValue={(qty) => {
               const gb = product.giftbox;
               const gbPrice = isGiftbox && gb && Number(gb.box_cost) > 0 && !product.price_manual ? priceFor(giftboxPrices, qty || 1, Number(gb.box_cost), gb.items) : null;
               const sv = product.souvenir;
@@ -393,15 +392,14 @@ export default function ProductLineItem({
         </div>
         <div className="col-span-4 md:col-span-2">
           <label className="label">Dona narxi</label>
-          <input
-            type="number"
+          <NumInput
             className={`input ${priceLocked ? "bg-ink-50" : ""}`}
-            value={product.unit_price || ""}
+            value={product.unit_price}
             readOnly={priceLocked}
             title={priceLocked ? "Narx rahbar jadvalidan chiqadi" : undefined}
-            onChange={(e) => {
+            onValue={(n) => {
               if (priceLocked) return;
-              const v = Number(e.target.value) || 0;
+              const v = n;
               // Once the manager writes their own price, quantity changes
               // no longer overwrite it.
               patchAndRecalc({ unit_price: v, ...(linked ? { price_manual: v !== catalogPrice } : product.giftbox || product.souvenir ? { price_manual: true } : {}) });
@@ -442,14 +440,12 @@ export default function ProductLineItem({
         </div>
         <div className="col-span-4 md:col-span-2">
           <label className="label">Chegirma (so'm)</label>
-          <input
-            type="number"
-            min={0}
+          <NumInput
             placeholder="0"
             className={`input ${lineDiscountLarge ? "border-amber-400 bg-amber-50" : ""}`}
-            value={product.discount || ""}
-            onChange={(e) =>
-              patchAndRecalc({ discount: Math.max(0, Number(e.target.value) || 0) })
+            value={product.discount}
+            onValue={(n) =>
+              patchAndRecalc({ discount: n })
             }
           />
           {lineDiscountLarge && (

@@ -4,6 +4,7 @@ import { deleteOne, insertOne, listAll, updateOne } from "../../lib/firestoreDb"
 import type { Manager } from "../../lib/types";
 import AsyncState from "../../components/ui/AsyncState";
 import { formatMoney, initialsOf } from "../../lib/format";
+import NumInput from "../../components/ui/NumInput";
 
 export default function ManagersPanel() {
   const [rows, setRows] = useState<Manager[]>([]);
@@ -59,13 +60,12 @@ export default function ManagersPanel() {
           value={form.name}
           onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
         />
-        <input
-          type="number"
+        <NumInput hint
           className="input"
           placeholder="Oylik reja (so'm)"
           value={form.monthly_plan}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, monthly_plan: e.target.value }))
+          onValue={(n) =>
+            setForm((f) => ({ ...f, monthly_plan: String(n) }))
           }
         />
         <button className="btn-primary" onClick={add}>

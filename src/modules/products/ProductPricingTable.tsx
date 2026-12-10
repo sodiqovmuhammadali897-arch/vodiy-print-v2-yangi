@@ -6,6 +6,7 @@ import { useAuth } from "../../lib/AuthContext";
 import { canViewCostPrice } from "../../lib/rolePermissions";
 import { buildTierRows, quoteForQuantity } from "../../lib/priceCalculations";
 import { formatMoney } from "../../lib/format";
+import NumInput from "../../components/ui/NumInput";
 
 type Props = { product: Product };
 
@@ -111,11 +112,10 @@ export default function ProductPricingTable({ product }: Props) {
       <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl bg-ink-50/60 p-3">
         <div>
           <label className="label">Tiraj tanlang</label>
-          <input
-            type="number"
+          <NumInput
             className="input w-32"
-            value={quantity || ""}
-            onChange={(e) => setQuantity(Number(e.target.value) || 0)}
+            value={quantity}
+            onValue={(n) => setQuantity(n)}
           />
         </div>
         {quote && (

@@ -3,6 +3,7 @@ import { Save, Target } from "lucide-react";
 import { getOne, upsertOne } from "../../lib/firestoreDb";
 import type { MonthlyPlan } from "../../lib/types";
 import { formatMoney, monthNameUz } from "../../lib/format";
+import NumInput from "../../components/ui/NumInput";
 
 const planId = (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}`;
 
@@ -93,11 +94,10 @@ export default function MonthlyPlanPanel() {
         </div>
         <div>
           <label className="label">Reja (so'm)</label>
-          <input
-            type="number"
+          <NumInput hint
             className="input"
             value={plan}
-            onChange={(e) => setPlan(e.target.value)}
+            onValue={(n) => setPlan(String(n))}
           />
         </div>
       </div>

@@ -5,6 +5,7 @@ import { formatMoney } from "../../lib/format";
 import { useAuth } from "../../lib/AuthContext";
 import { canGiftbox } from "../../lib/rolePermissions";
 import { DEFAULT_ROUND, priceFor, publicPrices, sortTiers, souvenirPrice, unitCost, type GiftboxPrint, type GiftboxSettings, type MarkupTier } from "../../lib/giftbox";
+import NumInput from "../../components/ui/NumInput";
 
 // Gift box va suvenir narxi: per item what it costs us and its logo print,
 // the gift box markup and the souvenir markup by quantity
@@ -107,8 +108,8 @@ export default function GiftboxPage() {
                 <button type="button" className="rounded-lg p-2 text-ink-400 hover:bg-ink-100 hover:text-rose-600 sm:order-last" onClick={() => setPrints(prints.filter((_, j) => j !== i))} aria-label="O'chirish">
                   <Trash2 className="h-4 w-4" />
                 </button>
-                <input className="input col-start-2 text-right sm:col-start-auto" inputMode="numeric" placeholder="tannarxi" aria-label="Tannarxi" value={p.buy || ""} onChange={(e) => set({ buy: num(e.target.value) })} />
-                <input className="input col-start-2 text-right sm:col-start-auto" inputMode="numeric" placeholder="pechat" aria-label="Pechat" value={p.cost || ""} onChange={(e) => set({ cost: num(e.target.value) })} />
+                <NumInput className="input col-start-2 text-right sm:col-start-auto" placeholder="tannarxi" aria-label="Tannarxi" value={p.buy} onValue={(n) => set({ buy: n })} />
+                <NumInput className="input col-start-2 text-right sm:col-start-auto" placeholder="pechat" aria-label="Pechat" value={p.cost} onValue={(n) => set({ cost: n })} />
                 <span className="col-start-2 text-right text-sm font-semibold tabular-nums text-ink-900 sm:col-start-auto">{formatMoney((Number(p.buy) || 0) + (Number(p.cost) || 0))}</span>
               </div>
             );
@@ -155,7 +156,7 @@ function ExampleCard({ prints, tiers, round, example, setExample }: { prints: Gi
       <p className="mb-3 text-xs text-ink-500">Bozordagi narx shu bo'lsa va ichida hamma narsa bitta-bittadan bo'lsa, menejerga qancha chiqadi.</p>
       <label className="flex flex-wrap items-center gap-2 text-sm text-ink-600">
         Bozordagi narxi
-        <input className="input w-40 text-right font-semibold" inputMode="numeric" value={example || ""} onChange={(e) => setExample(num(e.target.value))} />
+        <NumInput className="input w-40 text-right font-semibold" value={example} onValue={(n) => setExample(n)} />
         so'm
       </label>
       <div className="mt-3 rounded-xl bg-ink-50 p-3 text-sm">
@@ -197,7 +198,7 @@ function TiersCard({ title, tiers, setTiers, children }: { title: string; tiers:
         {tiers.map((t, i) => (
           <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
             <label className="flex items-center gap-2 text-sm text-ink-600">
-              <input className="input text-right" inputMode="numeric" value={t.min || ""} onChange={(e) => setTiers(tiers.map((x, j) => (j === i ? { ...x, min: num(e.target.value) } : x)))} />
+              <NumInput className="input text-right" value={t.min} onValue={(n) => setTiers(tiers.map((x, j) => (j === i ? { ...x, min: n } : x)))} />
               donadan
             </label>
             <label className="flex items-center gap-2 text-sm text-ink-600">

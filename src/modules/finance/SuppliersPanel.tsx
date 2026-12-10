@@ -7,6 +7,7 @@ import { formatDate, formatMoney } from "../../lib/format";
 import { useAuth } from "../../lib/AuthContext";
 import Modal from "../../components/ui/Modal";
 import AsyncState from "../../components/ui/AsyncState";
+import NumInput from "../../components/ui/NumInput";
 
 type Props = {
   // All-time expenses, not the date-range slice — a supplier balance is
@@ -320,11 +321,10 @@ function SupplierEntryModal({ entry, vendors, onClose, onSaved }: ModalProps) {
         </div>
         <div>
           <label className="label">Summa *</label>
-          <input
-            type="number"
+          <NumInput hint
             className="input"
-            value={amount || ""}
-            onChange={(e) => setAmount(Number(e.target.value) || 0)}
+            value={amount}
+            onValue={(n) => setAmount(n)}
           />
         </div>
         <div>

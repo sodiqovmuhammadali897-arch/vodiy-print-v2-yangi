@@ -9,6 +9,7 @@ import { canGiftbox } from "../../lib/rolePermissions";
 import { souvenirNote, souvenirPrice, type GiftboxPrices } from "../../lib/giftbox";
 import SouvenirOfferPreview from "./SouvenirOfferPreview";
 import { exportProposalPdf, exportProposalPng } from "./exportProposal";
+import NumInput from "../../components/ui/NumInput";
 
 // A souvenir offer for a customer (the owner's request, 2026-11-11): the
 // manager adds souvenirs (item, logo or not, how many) and when it is ready;
@@ -22,7 +23,6 @@ const genNumber = () => {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `SV-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
 };
-const num = (v: string) => Number(String(v).replace(/\D/g, "")) || 0;
 const emptyRow = (): Row => ({ name: "", logo: true, qty: 0, unit_price: 0 });
 
 export default function SouvenirOfferEditor() {
@@ -215,15 +215,14 @@ export default function SouvenirOfferEditor() {
                       <input type="checkbox" className="h-4 w-4 accent-teal-600" checked={r.logo} onChange={(e) => setRow(i, { logo: e.target.checked, manual: false })} />
                       logo
                     </label>
-                    <input className="input col-start-2 py-1.5 sm:col-start-auto" inputMode="numeric" placeholder="soni" aria-label="Soni" value={r.qty || ""} onChange={(e) => setRow(i, { qty: num(e.target.value) })} />
+                    <NumInput className="input col-start-2 py-1.5 sm:col-start-auto" placeholder="soni" aria-label="Soni" value={r.qty} onValue={(n) => setRow(i, { qty: n })} />
                     {canPrice ? (
-                      <input
+                      <NumInput
                         className="input col-start-2 py-1.5 text-right font-semibold sm:col-start-auto"
-                        inputMode="numeric"
                         aria-label="Dona narxi"
                         title="Narxni qo'lda o'zgartirish (faqat sizga)"
-                        value={r.unit_price || ""}
-                        onChange={(e) => setRow(i, { unit_price: num(e.target.value), manual: true })}
+                        value={r.unit_price}
+                        onValue={(n) => setRow(i, { unit_price: n, manual: true })}
                       />
                     ) : (
                       <span className="col-start-2 text-right text-sm font-semibold tabular-nums text-ink-900 sm:col-start-auto">

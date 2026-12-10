@@ -8,6 +8,8 @@ import { saveOrder } from "../../lib/orderService";
 import type { OrderPayload, WizardPayment, WizardProduct } from "../../lib/orderService";
 import { useAuth } from "../../lib/AuthContext";
 import Modal from "../../components/ui/Modal";
+import NumInput from "../../components/ui/NumInput";
+import { groupDigits } from "../../lib/format";
 
 type Props = {
   open: boolean;
@@ -286,11 +288,10 @@ export default function HistoricalOrderModal({ open, onClose, customer, onSaved 
         {totalOnlyMode ? (
           <div className="p-3.5">
             <label className="label">Jami summa</label>
-            <input
-              type="number"
+            <NumInput
               className="input max-w-xs"
-              value={manualTotal || ""}
-              onChange={(e) => setManualTotal(Number(e.target.value) || 0)}
+              value={manualTotal}
+              onValue={(n) => setManualTotal(n)}
             />
           </div>
         ) : (
@@ -309,22 +310,20 @@ export default function HistoricalOrderModal({ open, onClose, customer, onSaved 
                     </option>
                   ))}
                 </select>
-                <input
-                  type="number"
+                <NumInput
                   className="input col-span-2"
                   placeholder="Soni"
-                  value={l.quantity || ""}
-                  onChange={(e) => updateLine(i, { quantity: Number(e.target.value) || 0 })}
+                  value={l.quantity}
+                  onValue={(n) => updateLine(i, { quantity: n })}
                 />
-                <input
-                  type="number"
+                <NumInput
                   className="input col-span-2"
                   placeholder="Dona narxi"
-                  value={l.unitPrice || ""}
-                  onChange={(e) => updateLine(i, { unitPrice: Number(e.target.value) || 0 })}
+                  value={l.unitPrice}
+                  onValue={(n) => updateLine(i, { unitPrice: n })}
                 />
                 <div className="col-span-2 text-right text-sm font-semibold text-ink-900">
-                  {(l.quantity * l.unitPrice).toLocaleString("uz-UZ")}
+                  {groupDigits((l.quantity * l.unitPrice))}
                 </div>
                 <button
                   className="col-span-1 flex justify-end text-ink-400 hover:text-rose-600"
@@ -342,7 +341,7 @@ export default function HistoricalOrderModal({ open, onClose, customer, onSaved 
                 </span>
               </button>
               <span className="text-xs text-ink-600">
-                Mahsulotlar jami: <b className="text-ink-900">{linesTotal.toLocaleString("uz-UZ")} so'm</b>
+                Mahsulotlar jami: <b className="text-ink-900">{groupDigits(linesTotal)} so'm</b>
               </span>
             </div>
           </div>
@@ -361,11 +360,10 @@ export default function HistoricalOrderModal({ open, onClose, customer, onSaved 
         {payStatus === "partial" ? (
           <div>
             <label className="label">To'langan summa</label>
-            <input
-              type="number"
+            <NumInput
               className="input"
-              value={paidAmount || ""}
-              onChange={(e) => setPaidAmount(Number(e.target.value) || 0)}
+              value={paidAmount}
+              onValue={(n) => setPaidAmount(n)}
             />
           </div>
         ) : (
@@ -431,12 +429,12 @@ export default function HistoricalOrderModal({ open, onClose, customer, onSaved 
 
       <div className="mt-4 flex items-center justify-between rounded-xl bg-ink-50/60 px-3.5 py-2.5 text-sm">
         <span className="text-ink-600">Jami summa</span>
-        <b className="text-ink-900">{orderTotal.toLocaleString("uz-UZ")} so'm</b>
+        <b className="text-ink-900">{groupDigits(orderTotal)} so'm</b>
       </div>
       {payStatus === "partial" && paidAmount > 0 && (
         <div className="mt-2 flex items-center justify-between rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
           <span>Qoldiq qarz</span>
-          <b>{Math.max(0, orderTotal - paidAmount).toLocaleString("uz-UZ")} so'm</b>
+          <b>{groupDigits(Math.max(0, orderTotal - paidAmount))} so'm</b>
         </div>
       )}
     </Modal>

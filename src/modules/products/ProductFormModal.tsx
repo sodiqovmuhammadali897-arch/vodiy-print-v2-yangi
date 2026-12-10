@@ -9,6 +9,7 @@ import type { Product, ProductCost } from "../../lib/types";
 import { useAuth } from "../../lib/AuthContext";
 import { canEditCostPrice } from "../../lib/rolePermissions";
 import Modal from "../../components/ui/Modal";
+import NumInput from "../../components/ui/NumInput";
 
 type Props = {
   open: boolean;
@@ -377,11 +378,10 @@ export default function ProductFormModal({
           </div>
           <div>
             <label className="label">Minimal tiraj</label>
-            <input
-              type="number"
+            <NumInput
               className="input"
-              value={form.minOrderQty || ""}
-              onChange={(e) => setForm((f) => ({ ...f, minOrderQty: Number(e.target.value) || 0 }))}
+              value={form.minOrderQty}
+              onValue={(n) => setForm((f) => ({ ...f, minOrderQty: n }))}
             />
           </div>
           <div>
@@ -510,7 +510,7 @@ export default function ProductFormModal({
               const priceInput = (
                 <div className={canCost ? "col-span-6 sm:col-span-2" : "col-span-5"}>
                   <label className="label">Narxi (1 {form.unit || "dona"})</label>
-                  <input type="number" className="input font-semibold" value={t.price || ""} onChange={(e) => setPrice(i, Number(e.target.value) || 0)} />
+                  <NumInput className="input font-semibold" value={t.price} onValue={(n) => setPrice(i, n)} />
                   {canCost && t.auto && <div className="mt-0.5 text-[11px] font-semibold text-emerald-700">⚡ marjadan hisoblandi</div>}
                 </div>
               );
@@ -518,11 +518,10 @@ export default function ProductFormModal({
                 <div key={i} className="grid grid-cols-12 items-start gap-2">
                   <div className={canCost ? "col-span-6 sm:col-span-2" : "col-span-5"}>
                     <label className="label" title="Nechtadan boshlab">{canCost ? "Nechtadan" : "Nechtadan boshlab"}</label>
-                    <input
-                      type="number"
+                    <NumInput
                       className="input"
-                      value={t.min_qty || ""}
-                      onChange={(e) => updateTier(i, { min_qty: Number(e.target.value) || 0 })}
+                      value={t.min_qty}
+                      onValue={(n) => updateTier(i, { min_qty: n })}
                     />
                   </div>
                   {!canCost && priceInput}
@@ -532,11 +531,10 @@ export default function ProductFormModal({
                         <label className="label flex items-center gap-1 text-amber-700">
                           <Lock className="h-3 w-3" /> Tan narx (1 {form.unit || "dona"})
                         </label>
-                        <input
-                          type="number"
+                        <NumInput
                           className="input border-amber-200 bg-amber-50"
-                          value={t.cost_price || ""}
-                          onChange={(e) => setCost(i, Number(e.target.value) || 0)}
+                          value={t.cost_price}
+                          onValue={(n) => setCost(i, n)}
                         />
                       </div>
                       <div className="col-span-4 sm:col-span-2">

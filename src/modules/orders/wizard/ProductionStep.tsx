@@ -9,6 +9,7 @@ import { formatMoney } from "../../../lib/format";
 import { discountShare } from "../../../lib/orderCalculations";
 import ProductLineItem from "./ProductLineItem";
 import type { GiftboxPrices } from "../../../lib/giftbox";
+import NumInput from "../../../components/ui/NumInput";
 
 type Props = {
   payload: OrderPayload;
@@ -162,11 +163,10 @@ export default function ProductionStep({
           </div>
           <div>
             <label className="label">Narxi</label>
-            <input
-              type="number"
+            <NumInput
               className="input"
-              value={payload.delivery_cost || ""}
-              onChange={(e) => onPayloadChange({ delivery_cost: Number(e.target.value) || 0 })}
+              value={payload.delivery_cost}
+              onValue={(n) => onPayloadChange({ delivery_cost: n })}
             />
           </div>
         </div>
@@ -193,7 +193,7 @@ export default function ProductionStep({
             <div key={i} className="grid grid-cols-12 gap-2 rounded-xl border border-ink-100 p-3">
               <div className="col-span-6 md:col-span-2">
                 <label className="label">Summa</label>
-                <input type="number" className="input" value={p.amount || ""} onChange={(e) => updatePayment(i, { amount: Number(e.target.value) || 0 })} />
+                <NumInput className="input" value={p.amount} onValue={(n) => updatePayment(i, { amount: n })} />
               </div>
               <div className="col-span-6 md:col-span-2">
                 <label className="label">Turi</label>
@@ -270,13 +270,11 @@ function OrderDiscountCard({
       <div className="flex flex-wrap items-end gap-4">
         <div>
           <label className="label">Chegirma (so'm)</label>
-          <input
-            type="number"
-            min={0}
+          <NumInput
             className={`input max-w-xs ${d.large ? "border-amber-400 bg-amber-50" : ""}`}
-            value={payload.discount_amount || ""}
+            value={payload.discount_amount}
             placeholder="0"
-            onChange={(e) => onPayloadChange({ discount_amount: Math.max(0, Number(e.target.value) || 0) })}
+            onValue={(n) => onPayloadChange({ discount_amount: n })}
           />
         </div>
         <div className="pb-2 text-sm text-ink-600">

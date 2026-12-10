@@ -4,6 +4,7 @@ import { WAREHOUSE_CATEGORIES } from "../../lib/orderConstants";
 import type { WarehouseItem } from "../../lib/types";
 import { useAuth } from "../../lib/AuthContext";
 import Modal from "../../components/ui/Modal";
+import NumInput from "../../components/ui/NumInput";
 
 type Props = {
   open: boolean;
@@ -143,21 +144,19 @@ export default function WarehouseItemFormModal({ open, onClose, item, onSaved }:
         {!item && (
           <div>
             <label className="label">Boshlang'ich zaxira</label>
-            <input
-              type="number"
+            <NumInput decimals
               className="input"
-              value={form.quantity || ""}
-              onChange={(e) => setForm((f) => ({ ...f, quantity: Number(e.target.value) || 0 }))}
+              value={form.quantity}
+              onValue={(n) => setForm((f) => ({ ...f, quantity: n }))}
             />
           </div>
         )}
         <div>
           <label className="label">Kam qolish chegarasi</label>
-          <input
-            type="number"
+          <NumInput decimals
             className="input"
-            value={form.minThreshold || ""}
-            onChange={(e) => setForm((f) => ({ ...f, minThreshold: Number(e.target.value) || 0 }))}
+            value={form.minThreshold}
+            onValue={(n) => setForm((f) => ({ ...f, minThreshold: n }))}
           />
         </div>
         <div className="sm:col-span-2">

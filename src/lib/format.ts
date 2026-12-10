@@ -1,6 +1,26 @@
-export const formatMoney = (n: number | null | undefined): string => {
+// «1 360 000» — digits in groups of three with a space, the same in every
+// browser (2026-12-10, the owner: «130 000, 13 000 000 shunaqa stilda ajrab
+// tursin»; the browser's "uz-UZ" came out as «1,036,585» on some computers).
+export const groupDigits = (n: number | null | undefined, decimals = 0): string => {
   const v = Number(n ?? 0);
-  return v.toLocaleString("uz-UZ", { maximumFractionDigits: 0 }) + " so'm";
+  if (!Number.isFinite(v)) return "0";
+  const fixed = Math.abs(v).toFixed(decimals);
+  const [int, frac] = fixed.split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  const trimmed = frac ? frac.replace(/0+$/, "") : "";
+  return (v < 0 && Number(fixed) !== 0 ? "−" : "") + grouped + (trimmed ? "," + trimmed : "");
+};
+
+export const formatMoney = (n: number | null | undefined): string => groupDigits(Math.round(Number(n ?? 0))) + " so'm";
+
+// «1,36 mln so'm» under a big typed sum — to catch a missing or extra zero.
+export const sumHint = (n: number | null | undefined): string => {
+  const v = Math.abs(Number(n ?? 0));
+  if (!Number.isFinite(v) || v < 1_000_000) return "";
+  const [d, unit] = v >= 1_000_000_000 ? [1_000_000_000, "mlrd"] : [1_000_000, "mln"];
+  const x = v / d;
+  const t = (x >= 100 ? Math.round(x) : x >= 10 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100).toString().replace(".", ",");
+  return `${t} ${unit} so'm`;
 };
 
 export const formatMoneyShort = (n: number | null | undefined): string => {

@@ -18,6 +18,7 @@ import AsyncState from "../../components/ui/AsyncState";
 import StatCard from "../../components/ui/StatCard";
 import WarehouseItemFormModal from "./WarehouseItemFormModal";
 import WarehouseTransactionModal from "./WarehouseTransactionModal";
+import { groupDigits } from "../../lib/format";
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -187,7 +188,7 @@ export default function Warehouse() {
                       <td className="table-td">
                         <div className="flex items-baseline gap-1.5">
                           <span className={`text-lg font-bold tabular-nums ${low ? "text-amber-600" : "text-ink-900"}`}>
-                            {item.quantity.toLocaleString("uz-UZ")}
+                            {groupDigits(item.quantity)}
                           </span>
                           <span className="text-xs text-ink-400">{item.unit}</span>
                         </div>
@@ -273,7 +274,7 @@ export default function Warehouse() {
                       </td>
                       <td className={`table-td font-semibold tabular-nums ${t.type === "in" ? "text-emerald-700" : "text-rose-700"}`}>
                         {t.type === "in" ? "+" : "−"}
-                        {t.quantity.toLocaleString("uz-UZ")}
+                        {groupDigits(t.quantity)}
                       </td>
                       <td className="table-td text-ink-600">{t.performed_by || "-"}</td>
                       <td className="table-td text-ink-500">{t.reason || "-"}</td>
