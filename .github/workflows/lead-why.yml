@@ -67,6 +67,20 @@ jobs:
               const leadsLate = new Set(late.filter((t) => { const l = leads.get(t.lead_id); return l && l.assigned_to_email && l.status !== "lost"; }).map((t) => t.lead_id));
               const alsoLater = [...leadsLate].filter((id) => open.some((t) => t.lead_id === id && !t.cancelled && t.due_date && dueAt(t) >= now));
               console.log(`   owned leads with an overdue task ${leadsLate.size}; of them also have a later open task ${alsoLater.length}`);
+              // Overdue open tasks: what kind of lead, and for call leads who took the call (Mois Zvonki user name — staff, not customer).
+              const lateRows = late.map((t) => ({ t, l: leads.get(t.lead_id) || {} }));
+              const cnt = (f) => JSON.stringify(Object.entries(lateRows.reduce((m, r) => { const k = f(r); m[k] = (m[k] || 0) + 1; return m; }, {})));
+              console.log(`== overdue by lead source ${cnt((r) => r.l.source || "—")}`);
+              console.log(`   by lead status ${cnt((r) => r.l.status || "—")}; by task type ${cnt((r) => r.t.type)}; lead name «Noma'lum» ${lateRows.filter((r) => /^Noma'lum/.test(r.l.full_name || "")).length}`);
+              const phoneLeadIds = [...new Set(lateRows.filter((r) => r.l.source === "Telefon").map((r) => r.t.lead_id))];
+              const mz = {};
+              for (const id of phoneLeadIds.slice(0, 40)) {
+                const cs = (await db.collection("calls").where("lead_id", "==", id).get()).docs.map((d) => d.data());
+                for (const c of cs) { const k = `${c.mz_account || "?"}|${c.call_answered ? "javob" : "javobsiz"}|${c.staff_email ? "xodim topildi" : "xodim yo'q"}`; mz[k] = (mz[k] || 0) + 1; }
+              }
+              console.log(`   calls on those phone leads (Mois Zvonki account | answered | matched): ${JSON.stringify(mz)}`);
+              const created = lateRows.map((r) => String(r.l.created_at || "").slice(0, 10)).sort();
+              console.log(`   those leads created ${created[0] || "—"} … ${created[created.length - 1] || "—"}; unclaimed alert sent ${lateRows.filter((r) => r.l.unclaimed_alerted).length}`);
               // First tasks of new leads this month: «Yangi lid — qo'ng'iroq qiling» (due = lead time + 15 min).
               const month = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 7);
               const allT = (await db.collection("lead_tasks").where("note", "==", "Yangi lid — qo'ng'iroq qiling").get()).docs.map((d) => d.data()).filter((t) => String(t.due_date).startsWith(month) && !t.cancelled);
