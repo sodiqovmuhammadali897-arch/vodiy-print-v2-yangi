@@ -530,7 +530,7 @@ const register = (app, db, hr = null, groups = null, marketing = null, chief = n
         else if (debts && /^db:/.test(data)) await debts.handleCallback(req.body.callback_query);
         // Javobsiz qo'ng'iroq: javob qaytardim / keyinroq eslat (amocrm.js).
         else if (amo && /^mc:/.test(data)) await amo.handleCallback(req.body.callback_query);
-        else if (claims && /^lc:/.test(data)) await claims.handleCallback(req.body.callback_query);
+        else if (claims && /^(lc|uc):/.test(data)) await claims.handleCallback(req.body.callback_query);
         else if (leadTasks && /^lt:/.test(data)) await leadTasks.handleCallback(req.body.callback_query);
         else if (chief && /^chief:/.test(data)) await chief.handleCallback(req.body.callback_query, isWorkChat);
         // Reklama proposals: marketolog / admin buttons (targetolog.js).

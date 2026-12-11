@@ -9,6 +9,7 @@ import { MANUAL_COLUMNS, columnLabel, taskTypeInfo, type CrmColumn } from "./crm
 import type { CrmBaseDoc, Lead, LeadTask } from "./types";
 import { digitsOf, reopenFields } from "./crmBase";
 import { ownerFixText, ownerFixes } from "./taskOwner";
+import { takePatch } from "./firstTask";
 
 export type Actor = { email: string; name: string };
 
@@ -176,7 +177,9 @@ export async function claimLead(lead: Lead, openTasks: LeadTask[], actor: Actor)
   const nobodys = await listWhere<LeadTask>("lead_tasks", "assigned_to_email", "").catch(() => [] as LeadTask[]);
   const take = new Map<string, LeadTask>();
   for (const task of [...openTasks, ...nobodys]) if (task.lead_id === lead.id && task.status === "open" && !task.assigned_to_email) take.set(task.id, task);
-  for (const task of take.values()) await updateOne("lead_tasks", task.id, { assigned_to_email: actor.email, assigned_to_name: actor.name });
+  // A fresh time (now + 15 min, in working hours): not late the moment it's taken (firstTask.ts).
+  const holidays = new Set((await listAll<{ date: string }>("holidays").catch(() => [])).map((h) => h.date));
+  for (const task of take.values()) await updateOne("lead_tasks", task.id, { assigned_to_email: actor.email, assigned_to_name: actor.name, ...takePatch(task, Date.now(), holidays) });
   await logLeadActivity(lead.id, `✅ ${actor.name} qabul qildi`, actor.email, actor.name);
 }
 

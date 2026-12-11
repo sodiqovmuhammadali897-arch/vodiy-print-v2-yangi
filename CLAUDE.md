@@ -1092,6 +1092,27 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   every browser (the browser's "uz-UZ" gave «1,036,585» on some computers).
   To'lov qabul qilish: «Qoldiqni qo'shish · N so'm» fills the order's unpaid
   rest (computed fresh from its products and payments when the window opens).
+- **First task of a new lead, counted fairly — 2026-12-11** (owner: «yangi
+  lid tushdi, manager qabul qildi, nega kechikdi deb bot hisoblayapti»;
+  mockup approved «HA HAMMASINI ADOLATLIK QIL»). Real December: 97 of 107
+  first tasks «late» (61 leads came 19:00–09:00; median 18 h from lead to
+  «Qabul qildim»); a claim kept the lead's time (lead + 15 min).
+  `meta-webhook/firstTask.js` (= `src/lib/firstTask.ts`): working hours
+  09:00–19:00, not Sunday, not a `holidays` date; `workDue` — startLead's
+  first task and the missed-call call-back land inside them (a night lead →
+  09:15 next work day); `takePatch` — a task taken by «Qabul qildim»
+  (Telegram leadClaim.claim, web crmService.claimLead) or by an answered call
+  (server.js accept branch, before the talk closes it) gets «now + 15 min»
+  when earlier, late marks cleared (`retimed_at`). Unassigned tasks count in
+  nobody's KPI. The watcher (every minute, working hours; only leads after
+  `crm_meta/unclaimed.since`): a new lead nobody took for 30 working minutes
+  → admins once («⏳ Lid 30 daqiqadan beri qabul qilinmadi», no customer
+  name; `leads.unclaimed_alerted`) with «🔔 Sotuv guruhiga qayta eslatish»
+  (`uc:{lead}`, admins only → re-announced with «Qabul qildim»).
+  `UNCLAIMED_ALERTS=off` stops it. `first-task-fix.yml` (writer, preview/
+  apply, counts, `data_fixes`): this month's late first tasks of managers →
+  taken time + 15 min (`old_due` kept). `lead-why.yml` prints the first-task
+  lateness counts.
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar

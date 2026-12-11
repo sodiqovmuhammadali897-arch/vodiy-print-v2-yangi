@@ -1,0 +1,79 @@
+name: Sotuv bo'limi — first tasks of new leads, fair time (writer — owner's approval)
+
+# Approved by the owner on 2026-12-11 («HA HAMMASINI ADOLATLIK QIL»): a new
+# lead's first task («Yangi lid — qo'ng'iroq qiling») this month that a
+# manager took late and was counted «late» because it kept the lead's time
+# (lead + 15 min) gets the fair time: when the manager took the lead
+# (first_contact_at) + 15 min, inside working hours (firstTask.workDue).
+# Done by then = on time. mode=preview writes nothing. Counts only — no
+# customer names or phones. Logged in data_fixes. The server recounts
+# erp_tasks within 30 minutes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview or apply"
+        default: "preview"
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fix
+        uses: appleboy/ssh-action@v1
+        env:
+          MODE: ${{ inputs.mode }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          envs: MODE
+          command_timeout: 10m
+          script: |
+            cat > /tmp/vp-first.js <<'JS'
+            const admin = require("/opt/meta-webhook/node_modules/firebase-admin");
+            admin.initializeApp({ credential: admin.credential.cert(require("/opt/meta-webhook/service-account.json")) });
+            const db = admin.firestore();
+            const FT = require("/opt/meta-webhook/firstTask.js");
+            const APPLY = process.env.MODE === "apply";
+            const dueAt = (t) => Date.parse(`${t.due_date}T${/^\d{2}:\d{2}$/.test(t.due_time || "") ? t.due_time : "23:59"}:00+05:00`);
+            (async () => {
+              const month = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 7);
+              const holidays = await FT.loadHolidays(db);
+              const staff = new Map((await db.collection("staff").get()).docs.map((d) => [d.id.toLowerCase(), d.data().full_name || "?"]));
+              const leads = new Map((await db.collection("leads").get()).docs.map((d) => [d.id, d.data()]));
+              const docs = (await db.collection("lead_tasks").where("note", "==", "Yangi lid — qo'ng'iroq qiling").get()).docs;
+              const now = Date.now();
+              const n = { checked: 0, late_before: 0, fixed: 0, on_time_now: 0, still_late: 0, no_take_time: 0, by: {} };
+              let batch = db.batch(); let inBatch = 0;
+              for (const d of docs) {
+                const t = d.data();
+                if (!String(t.due_date || "").startsWith(month) || t.cancelled || !t.assigned_to_email) continue;
+                n.checked++;
+                const due = dueAt(t);
+                const done = t.status === "done";
+                const late = t.missed || (done ? Date.parse(t.completed_at) > due + 60e3 : due < now);
+                if (!late) continue;
+                n.late_before++;
+                const lead = leads.get(t.lead_id) || {};
+                const takeAt = Date.parse(lead.first_contact_at || t.reassigned_at || "") || (done ? Date.parse(t.completed_at) : NaN);
+                if (!Number.isFinite(takeAt)) { n.no_take_time++; continue; }
+                const fair = FT.workDue(FT.TAKE_MIN, takeAt, holidays);
+                if (fair.at <= due) continue;
+                const onTime = done ? Date.parse(t.completed_at) <= fair.at + 60e3 : fair.at >= now;
+                const who = staff.get(String(t.assigned_to_email).toLowerCase()) || "boshqa";
+                n.fixed++; onTime ? n.on_time_now++ : n.still_late++;
+                n.by[who] = n.by[who] || { fixed: 0, on_time_now: 0 };
+                n.by[who].fixed++; if (onTime) n.by[who].on_time_now++;
+                if (APPLY) {
+                  batch.update(d.ref, { due_date: fair.due_date, due_time: fair.due_time, missed: null, missed_at: null, retimed_at: new Date(now).toISOString(), retimed_by: "first-task-fix", old_due: `${t.due_date} ${t.due_time || ""}`.trim() });
+                  if (++inBatch >= 400) { await batch.commit(); batch = db.batch(); inBatch = 0; }
+                }
+              }
+              if (APPLY && inBatch) await batch.commit();
+              console.log(`== ${APPLY ? "APPLIED" : "PREVIEW"} ${month}: ${JSON.stringify(n)}`);
+              if (APPLY) await db.collection("data_fixes").add({ kind: "first_task_fair_time", at: new Date(now).toISOString(), month, counts: n, approved: "owner 2026-12-11 «HA HAMMASINI ADOLATLIK QIL»" });
+            })().catch((e) => console.log("failed:", e.message));
+            JS
+            cd /opt/meta-webhook && node /tmp/vp-first.js; rm -f /tmp/vp-first.js

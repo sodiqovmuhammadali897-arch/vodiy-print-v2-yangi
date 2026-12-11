@@ -118,6 +118,9 @@ const debts = recall ? require("./debts").create(db, { team: () => recall.manage
 const leadTasks = process.env.TELEGRAM_BOT_TOKEN ? require("./leadTaskBot").create(db) : null;
 // «Zadacha kechikdi — vazifalar foizi tushdi» to the seller and the owner (taskLate.js).
 const taskLate = require("./taskLate").create(db, { telegram: process.env.TELEGRAM_BOT_TOKEN ? require("./telegram").telegram : null });
+// A new lead's first task counted fairly + «qabul qilinmadi» to the admins (firstTask.js).
+const firstTask = require("./firstTask");
+const unclaimed = firstTask.create(db, { telegram: process.env.TELEGRAM_BOT_TOKEN ? require("./telegram").telegram : null });
 const assistant = require("./assistant").register(app, db, hr, groups, marketing, chief, tasks, targetolog, content, recall, debts, amocrm, claims, leadTasks);
 const { ERP_LEADS_ON, slugify, findByPhone: findByPhoneIn, createLead, startLead } = require("./leads");
 const { pickOpenLead, callStaffEmail, matchStaff, dueIn, needsCallback, normalizePhone: normalizeCallPhone, talkedSeconds, tasksDoneByTalk, talkLabel, acceptByCall } = require("./callLeads");
@@ -479,7 +482,8 @@ const handleCallFinish = async (event) => {
         const open = await db.collection("lead_tasks").where("lead_id", "==", lead.id).get();
         for (const d of open.docs) {
           const t = d.data();
-          if (t.status === "open" && !t.assigned_to_email) await d.ref.update({ assigned_to_email: owner, assigned_to_name: ownerName });
+          // Taken by this call: a fresh time, so closing it now isn't late (firstTask.js).
+          if (t.status === "open" && !t.assigned_to_email) await d.ref.update({ assigned_to_email: owner, assigned_to_name: ownerName, ...firstTask.takePatch(t, Date.now(), await firstTask.loadHolidays(db)) });
         }
       }
       // The lead's Telegram messages with «✅ Qabul qildim» say who took it.
@@ -513,7 +517,8 @@ const handleCallFinish = async (event) => {
       const tasksSnap = await db.collection("lead_tasks").where("lead_id", "==", lead.id).get();
       if (needsCallback(tasksSnap.docs.map((d) => d.data()))) {
         const owner = { email: patch.assigned_to_email || lead.assigned_to_email || "", name: patch.assigned_to_name || lead.assigned_to_name || "" };
-        const due = dueIn(30);
+        const { due_date, due_time } = firstTask.workDue(30, Date.now(), await firstTask.loadHolidays(db));
+        const due = { due_date, due_time };
         await db.collection("lead_tasks").add({
           lead_id: lead.id,
           lead_name: lead.full_name || "",
@@ -596,6 +601,7 @@ app.listen(PORT, () => {
   if (debts) debts.start();
   if (leadTasks) leadTasks.start();
   taskLate.start();
+  unclaimed.start();
   erpTasks.start();
   erpDaily.start();
   salesRank.start();

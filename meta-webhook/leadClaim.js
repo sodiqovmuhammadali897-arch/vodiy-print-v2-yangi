@@ -74,10 +74,14 @@ const create = (db, { route = null, salesTargets = null, managersTarget = null }
       return r;
     });
     if (!out.patch) return out;
+    // The lead's first task becomes the taker's with a fresh time (now +
+    // 15 min, in working hours) — not late the moment it is taken (firstTask.js).
+    const FT = require("./firstTask");
+    const holidays = await FT.loadHolidays(db);
     const tasks = await db.collection("lead_tasks").where("lead_id", "==", String(leadId)).get();
     for (const d of tasks.docs) {
       const t = d.data();
-      if (t.status === "open" && !t.assigned_to_email) await d.ref.update({ assigned_to_email: who.email, assigned_to_name: who.name });
+      if (t.status === "open" && !t.assigned_to_email) await d.ref.update({ assigned_to_email: who.email, assigned_to_name: who.name, ...FT.takePatch(t, Date.now(), holidays) });
     }
     await db.collection("lead_activities").add({ lead_id: String(leadId), text: `✅ ${who.name} qabul qildi`, actor_email: who.email, actor_name: who.name, created_at: now });
     return { ok: true, at: now };
@@ -99,11 +103,23 @@ const create = (db, { route = null, salesTargets = null, managersTarget = null }
   // Telegram button: the presser is found by their linked Telegram chat.
   const handleCallback = async (cq) => {
     const answer = (text) => telegram("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text, show_alert: true } : {}) });
+    const userId = cq.from && cq.from.id;
+    const findStaff = async () => (await db.collection("staff").where("telegram_chat_id", "in", [Number(userId), String(userId)]).get()).docs.map((d) => ({ id: d.id, ...d.data() })).find((x) => x.active !== false && x.is_active !== false);
+    // «🔔 Sotuv guruhiga qayta eslatish» under the admins' «qabul qilinmadi» message (firstTask.js).
+    const u = String(cq.data || "").match(/^uc:([\w-]+)$/);
+    if (u) {
+      const s = await findStaff();
+      if (!s || s.role !== "admin") return answer("Bu tugma faqat rahbar uchun");
+      const lead = (await db.collection("leads").doc(u[1]).get()).data();
+      if (!lead) return answer("Lid topilmadi");
+      if (lead.assigned_to_email) return answer(`Bu lidni ${lead.assigned_to_name || lead.assigned_to_email} allaqachon olgan`);
+      const at = lead.created_at ? new Date(Date.parse(lead.created_at) + 5 * 3600e3).toISOString().slice(11, 16) : "";
+      const posts = await announce(u[1], [`🔔 Eslatma: ${lead.lead_number || "lid"} hali qabul qilinmadi${at ? ` — ${at} da kelgan` : ""}`, lead.source ? `ℹ️ Manba: ${lead.source}` : "", `🔗 ${process.env.SITE_URL || "https://printvodiy.uz"}/leads/${u[1]}`].filter(Boolean).join("\n"));
+      return answer(posts.length ? "Sotuv guruhiga yuborildi" : "Guruh ulanmagan");
+    }
     const m = String(cq.data || "").match(/^lc:([\w-]+)$/);
     if (!m) return answer();
-    const userId = cq.from && cq.from.id;
-    const staff = (await db.collection("staff").where("telegram_chat_id", "in", [Number(userId), String(userId)]).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
-    const s = staff.find((x) => x.active !== false && x.is_active !== false);
+    const s = await findStaff();
     if (!s) return answer("Telegram'ingiz ERP'dagi xodimga ulanmagan — rahbarga ayting");
     if (s.role !== "admin" && !BT.wants(s, "leads")) return answer("Sizga lid olish belgilanmagan — rahbarga ayting (Xodimlar → «Bot unga nima bersin»)");
     const who = { email: String(s.id).toLowerCase(), name: s.full_name || s.id };

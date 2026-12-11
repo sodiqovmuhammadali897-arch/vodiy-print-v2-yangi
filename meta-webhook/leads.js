@@ -95,7 +95,10 @@ const startLead = async (db, lead, { text, minutes = 15, type = "call", note = "
       await db.collection("lead_activities").add({ lead_id: lead.id, text: `👤 Navbat bo'yicha biriktirildi: ${next.name}`, actor_email: "system", actor_name: "Tizim", created_at: now });
     }
   }
-  const due = dueIn(minutes);
+  // Inside working hours: a lead at night gets its call at 09:15 (firstTask.js).
+  const FT = require("./firstTask");
+  const { due_date, due_time } = FT.workDue(minutes, Date.now(), await FT.loadHolidays(db));
+  const due = { due_date, due_time };
   await db.collection("lead_tasks").add({
     lead_id: lead.id,
     lead_name: lead.full_name || "",
