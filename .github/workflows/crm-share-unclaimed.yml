@@ -1,0 +1,80 @@
+name: Sotuv bo'limi — share out leads nobody took (writer — owner's approval)
+
+# Approved by the owner on 2026-12-11 («BO'LIB BER»): open leads with no
+# mas'ul whose open task is already overdue (Instagram/Facebook leads nobody
+# claimed since 05–10.12, and «Noma'lum (qo'ng'iroq)» leads from the
+# unlinked Mois Zvonki line …02) are shared in turn between Muhammaddiyor and
+# Nuriddin, oldest first — like pressing «Qabul qildim»: assigned, «Yangi» →
+# «Qabul qilindi», first_contact_at, a timeline line. Their open tasks follow
+# with a fresh time (today 18:00, or the next work morning; late marks
+# cleared — firstTask.workDue). mode=preview writes nothing. Counts only —
+# no customer names or phones. Logged in data_fixes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview or apply"
+        default: "preview"
+
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Share
+        uses: appleboy/ssh-action@v1
+        env:
+          MODE: ${{ inputs.mode }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          envs: MODE
+          command_timeout: 10m
+          script: |
+            cat > /tmp/vp-share.js <<'JS'
+            const admin = require("/opt/meta-webhook/node_modules/firebase-admin");
+            admin.initializeApp({ credential: admin.credential.cert(require("/opt/meta-webhook/service-account.json")) });
+            const db = admin.firestore();
+            const FT = require("/opt/meta-webhook/firstTask.js");
+            const APPLY = process.env.MODE === "apply";
+            const dueAt = (t) => Date.parse(`${t.due_date}T${/^\d{2}:\d{2}$/.test(t.due_time || "") ? t.due_time : "23:59"}:00+05:00`);
+            (async () => {
+              const now = Date.now();
+              const iso = new Date(now).toISOString();
+              const staff = (await db.collection("staff").get()).docs.map((d) => ({ email: d.id.toLowerCase(), ...d.data() })).filter((s) => s.active !== false && s.is_active !== false);
+              const pick = (name) => staff.find((s) => String(s.full_name || "").toLowerCase().startsWith(name));
+              const sellers = [pick("muhammaddiyor") || pick("muhammadiyor"), pick("nuriddin")].filter(Boolean);
+              if (sellers.length < 2) return console.log("sellers not found:", sellers.length);
+              const leads = (await db.collection("leads").get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+              const tasks = (await db.collection("lead_tasks").where("status", "==", "open").get()).docs.map((d) => ({ id: d.id, ref: d.ref, ...d.data() }));
+              const byLead = new Map();
+              for (const t of tasks) if (!t.cancelled) byLead.set(t.lead_id, [...(byLead.get(t.lead_id) || []), t]);
+              const pickLeads = leads
+                .filter((l) => !l.assigned_to_email && l.status !== "lost" && !l.converted_order_id && (byLead.get(l.id) || []).some((t) => t.due_date && dueAt(t) < now))
+                .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+              const holidays = await FT.loadHolidays(db);
+              const today1745 = Date.parse(`${new Date(now + 5 * 3600e3).toISOString().slice(0, 10)}T17:45:00+05:00`);
+              const slot = FT.workDue(15, Math.max(now, today1745), holidays);
+              const n = { leads: pickLeads.length, tasks: 0, by_source: {}, by_status: {}, given: {}, task_time: `${slot.due_date} ${slot.due_time}` };
+              let i = 0;
+              for (const l of pickLeads) {
+                const s = sellers[i++ % sellers.length];
+                n.by_source[l.source || "—"] = (n.by_source[l.source || "—"] || 0) + 1;
+                n.by_status[l.status || "new"] = (n.by_status[l.status || "new"] || 0) + 1;
+                n.given[s.full_name] = (n.given[s.full_name] || 0) + 1;
+                const open = byLead.get(l.id) || [];
+                n.tasks += open.length;
+                if (!APPLY) continue;
+                await db.collection("leads").doc(l.id).update({ assigned_to_email: s.email, assigned_to_name: s.full_name, ...(l.status === "new" || !l.status ? { status: "accepted" } : {}), first_contact_at: l.first_contact_at || iso, updated_at: iso });
+                for (const t of open) {
+                  const late = t.due_date && dueAt(t) < slot.at;
+                  await t.ref.update({ assigned_to_email: s.email, assigned_to_name: s.full_name, ...(late ? { due_date: slot.due_date, due_time: slot.due_time, missed: null, missed_at: null, reminded: {}, late_alerted: null, late_kind: null, retimed_at: iso, old_due: `${t.due_date} ${t.due_time || ""}`.trim() } : {}) });
+                }
+                await db.collection("lead_activities").add({ lead_id: l.id, text: `👥 Rahbar bo'lib berdi: ${s.full_name}${open.length ? ` (${open.length} ta zadacha ${slot.due_date} ${slot.due_time} ga)` : ""}`, actor_email: "system", actor_name: "Tizim", created_at: iso });
+              }
+              console.log(`== ${APPLY ? "APPLIED" : "PREVIEW"}: ${JSON.stringify(n)}`);
+              if (APPLY) await db.collection("data_fixes").add({ kind: "crm_share_unclaimed", at: iso, counts: n, approved: "owner 2026-12-11 «BO'LIB BER»" });
+            })().catch((e) => console.log("failed:", e.message));
+            JS
+            cd /opt/meta-webhook && node /tmp/vp-share.js; rm -f /tmp/vp-share.js
