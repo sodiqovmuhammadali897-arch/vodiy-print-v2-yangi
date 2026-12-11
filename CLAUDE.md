@@ -1142,8 +1142,14 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   `crm_settings/main.call_lines` (last 4 digits; missing = ["3377","8855"],
   [] = every line; cached 2 min), edited in Sotuv bo'limi → Sozlamalar
   «Mois Zvonki — ERP'ga tushadigan liniyalar» (`crmSettings.ts
-  cleanCallLines/currentCallLines`). Older …1302 calls and the 8 leads from
-  it were left as they are. `mz-check.yml` prints the list and skipped counts.
+  cleanCallLines/currentCallLines`). Older …1302 calls were left as they
+  are. `mz-check.yml` prints the list and skipped counts. Owner «8TATANI
+  YOP»: `crm-close-personal.yml` (writer, preview/apply) closes open
+  Telefon leads whose every call is from …1302 as «Shaxsiy raqam (lid
+  emas)» (crmBase leaves that reason out). Preview 2026-12-11: nothing left
+  to close — the 8 shared leads were already closed by the managers as
+  «Xato raqam»; …1302 had 377 calls in 60 days on 71 leads, 70 of them
+  closed (29 «Eski lid», 25 «Xato raqam», 9 «Taxi» …) or ordered. Not applied.
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar
