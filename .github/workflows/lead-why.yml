@@ -67,6 +67,19 @@ jobs:
               const leadsLate = new Set(late.filter((t) => { const l = leads.get(t.lead_id); return l && l.assigned_to_email && l.status !== "lost"; }).map((t) => t.lead_id));
               const alsoLater = [...leadsLate].filter((id) => open.some((t) => t.lead_id === id && !t.cancelled && t.due_date && dueAt(t) >= now));
               console.log(`   owned leads with an overdue task ${leadsLate.size}; of them also have a later open task ${alsoLater.length}`);
+              // First tasks of new leads this month: «Yangi lid — qo'ng'iroq qiling» (due = lead time + 15 min).
+              const month = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 7);
+              const allT = (await db.collection("lead_tasks").where("note", "==", "Yangi lid — qo'ng'iroq qiling").get()).docs.map((d) => d.data()).filter((t) => String(t.due_date).startsWith(month) && !t.cancelled);
+              const hourOf = (iso) => Number(new Date(Date.parse(iso) + 5 * 3600e3).toISOString().slice(11, 13));
+              const lateT = allT.filter((t) => (t.status === "done" ? Date.parse(t.completed_at) > dueAt(t) + 60e3 : dueAt(t) < now));
+              const night = (t) => { const h = hourOf(t.created_at); return h < 9 || h >= 19; };
+              const claimMin = allT.map((t) => { const l = leads.get(t.lead_id); return l && l.first_contact_at ? (Date.parse(l.first_contact_at) - Date.parse(t.created_at)) / 60e3 : null; }).filter((x) => x !== null && x >= 0).sort((a, b) => a - b);
+              const med = claimMin.length ? Math.round(claimMin[Math.floor(claimMin.length / 2)]) : null;
+              console.log(`== first tasks of new leads in ${month}: ${allT.length}; late ${lateT.length} (created 19:00–09:00: ${lateT.filter(night).length}); by holder ${JSON.stringify(Object.entries(lateT.reduce((m, t) => { const k = nm(t.assigned_to_email); m[k] = (m[k] || 0) + 1; return m; }, {})))}`);
+              console.log(`   minutes from lead to «Qabul qildim»: median ${med}; within 15 min ${claimMin.filter((x) => x <= 15).length} of ${claimMin.length}`);
+              const nums = {};
+              for (const d of (await db.collection("leads").get()).docs) nums[d.id] = d.data().lead_number;
+              for (const t of lateT.slice(-6)) { const l = leads.get(t.lead_id) || {}; console.log(`   ${nums[t.lead_id] || "?"}: lead ${T(t.created_at)} · due ${t.due_date} ${t.due_time} · qabul ${T(l.first_contact_at)} · done ${T(t.completed_at)} · ${nm(t.assigned_to_email)}`); }
             })().catch((e) => console.log("check failed:", e.message));
             JS
             cd /opt/meta-webhook && node /tmp/vp-why.js; rm -f /tmp/vp-why.js
