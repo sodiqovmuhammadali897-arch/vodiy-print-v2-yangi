@@ -90,6 +90,8 @@ const amocrm = require("./amocrm").create(db, { notify: process.env.TELEGRAM_BOT
 const erpTasks = require("./erpTasks").create(db, { telegram: process.env.TELEGRAM_BOT_TOKEN ? require("./telegram").telegram : null });
 // Kontaktlar — numbers that are not leads (contacts.js).
 const crmContacts = require("./contacts").create(db);
+// Only the work lines reach the ERP (callLines.js; Sozlamalar → «ERP'ga tushadigan liniyalar»).
+const callLines = require("./callLines").create(db);
 // «Jamoada o'rningiz — bu hafta» on the main Bosh sahifa (salesRank.js).
 const salesRank = require("./salesRank").create(db, { contacts: crmContacts });
 // Missed calls, 09:30 and 19:00 notices from ERP data once the amoCRM sync is off (erpDaily.js).
@@ -372,6 +374,14 @@ const handleCallFinish = async (event) => {
   // Confirmed from live call.finish events: the link arrives in
   // `recording` (an .aac URL), empty for unanswered calls.
   const recording = event?.recording || "";
+
+  // A line not in the list (a manager's personal number) is not the ERP's:
+  // nothing is read or written, only counted (callLines.js).
+  if (!(await callLines.allowed(event?.src_number))) {
+    const l4 = await callLines.skip(event?.src_number);
+    console.log(`Call skipped: line …${l4} is not an ERP line`);
+    return;
+  }
 
   const now = new Date().toISOString();
   const isIncoming = direction !== 1;

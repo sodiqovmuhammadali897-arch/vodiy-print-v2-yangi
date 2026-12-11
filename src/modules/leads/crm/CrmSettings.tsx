@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Lock, Trash2 } from "lucide-react";
 import { updateOne, upsertOne } from "../../../lib/firestoreDb";
 import { BUILTIN_MANUAL_KEYS, CRM_COLUMNS, CRM_TASK_TYPES, DEFAULT_STAGES, DEFAULT_TASK_TYPES, MANUAL_COLUMNS, ORDER_STAGE_KEYS } from "../../../lib/crm";
 import { CONTACT_TYPES, DEFAULT_CONTACT_TYPES } from "../../../lib/contacts";
-import { DEFAULT_SECTIONS, newKey, sectionLabel, type SectionKey, type StageSetting, type TypeSetting } from "../../../lib/crmSettings";
+import { cleanCallLines, currentCallLines, DEFAULT_CALL_LINES, DEFAULT_SECTIONS, newKey, sectionLabel, type SectionKey, type StageSetting, type TypeSetting } from "../../../lib/crmSettings";
 import type { CrmData } from "./useCrm";
 import { useContacts } from "./useContacts";
 
@@ -21,6 +21,8 @@ export default function CrmSettings({ crm }: { crm: CrmData }) {
   const [sections, setSections] = useState<Record<SectionKey, string>>(() => Object.fromEntries(SECTION_KEYS.map((k) => [k, sectionLabel(k)])) as Record<SectionKey, string>);
   const [taskTypes, setTaskTypes] = useState<TypeSetting[]>(() => CRM_TASK_TYPES.map((t) => ({ key: t.key, label: t.label, icon: t.icon })));
   const [contactTypes, setContactTypes] = useState<TypeSetting[]>(() => CONTACT_TYPES.map((t) => ({ key: t.key, label: t.label, icon: t.icon })));
+  const [lines, setLines] = useState<string[]>(() => currentCallLines());
+  const [lineDraft, setLineDraft] = useState("");
   const [moves, setMoves] = useState<Record<string, string>>({}); // removed stage → where its leads go
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export default function CrmSettings({ crm }: { crm: CrmData }) {
         sections: Object.fromEntries(SECTION_KEYS.map((k) => [k, (sections[k] || "").trim() || DEFAULT_SECTIONS[k]])),
         task_types: taskTypes.map((t) => ({ key: t.key, label: t.label.trim(), icon: t.icon.trim() || "•" })),
         contact_types: contactTypes.map((t) => ({ key: t.key, label: t.label.trim(), icon: t.icon.trim() || "📇" })),
+        call_lines: cleanCallLines(lines),
       });
       setMoves({});
       setMsg(`Saqlandi — hamma menejerlarda darhol ko'rinadi.${moved ? ` ${moved} ta lid yangi bosqichga o'tkazildi.` : ""}`);
@@ -83,6 +86,14 @@ export default function CrmSettings({ crm }: { crm: CrmData }) {
     setSections({ ...DEFAULT_SECTIONS });
     setTaskTypes(DEFAULT_TASK_TYPES.map((t) => ({ key: t.key, label: t.label, icon: t.icon })));
     setContactTypes(DEFAULT_CONTACT_TYPES.map((t) => ({ key: t.key, label: t.label, icon: t.icon })));
+    setLines([...DEFAULT_CALL_LINES]);
+  };
+  const addLine = () => {
+    const d = cleanCallLines([lineDraft]);
+    if (!d.length) return setMsg("Liniya raqamining oxirgi 4 ta raqamini yozing (masalan 3377).");
+    setLines((l) => cleanCallLines([...l, ...d]));
+    setLineDraft("");
+    setMsg(null);
   };
 
   if (!crm.isAdmin) return <div className="card p-8 text-center text-sm text-ink-500">Sozlamalarni faqat rahbar o'zgartiradi.</div>;
@@ -178,6 +189,40 @@ export default function CrmSettings({ crm }: { crm: CrmData }) {
           count={(k) => (contacts || []).filter((c) => c.type === k).length}
         />
       </div>
+
+      <Card
+        title="Mois Zvonki — ERP'ga tushadigan liniyalar"
+        hint="Faqat shu raqamlardagi qo'ng'iroqlar lid, zadacha, Qo'ng'iroqlar bo'limi va hisobotlarga tushadi. Boshqa liniyalar (masalan menejerning shaxsiy raqami) umuman olinmaydi. Raqamning oxirgi 4 ta raqami yoziladi."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {lines.map((l) => (
+            <span key={l} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">
+              …{l}
+              <button type="button" aria-label={`…${l} ni olib tashlash`} onClick={() => setLines((x) => x.filter((v) => v !== l))} className="rounded-full p-0.5 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300">
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ))}
+          <input
+            className="input w-28 py-1.5"
+            inputMode="numeric"
+            placeholder="oxirgi 4 raqam"
+            value={lineDraft}
+            onChange={(e) => setLineDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addLine();
+              }
+            }}
+          />
+          <button type="button" className="btn-secondary py-1.5" onClick={addLine}>
+            + Qo'shish
+          </button>
+        </div>
+        {!lines.length && <p className="mt-2 text-xs text-amber-600 dark:text-amber-300">Ro'yxat bo'sh — hamma liniyalar ERP'ga tushadi.</p>}
+        <p className="mt-2 text-xs text-ink-500">O'zgarish «Saqlash»dan keyin 2 daqiqa ichida ishlaydi. Oldin tushgan qo'ng'iroqlar tarix sifatida qoladi.</p>
+      </Card>
     </div>
   );
 }

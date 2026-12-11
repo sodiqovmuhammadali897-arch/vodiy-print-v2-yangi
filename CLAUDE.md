@@ -1129,8 +1129,21 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   gave the 10 open mas'ulsiz leads with an overdue task (8 «Noma'lum
   (qo'ng'iroq)» from the unlinked Mois Zvonki line «Администратор» …02 —
   62 calls in 7 days, nobody's — and 2 Instagram) in turn to Muhammaddiyor
-  5 / Nuriddin 5, «Qabul qilindi», tasks → that day 18:00. Whose line …02 is
-  — asked the owner, not answered; `mz-check.yml` shows it.
+  5 / Nuriddin 5, «Qabul qilindi», tasks → that day 18:00. Line …02 is
+  …1302, a manager's personal number (owner, 2026-12-11) — see below.
+- **Only work lines reach the ERP — 2026-12-11** (owner: «1302 managerni
+  shaxsiy nomeri, 1302 orqali kelgan suhbatlar ERGA emas»; «hozircha
+  myzvonkidan faqat 3377 8855 yozuvlari yetarlik»; …3377 = Nuriddin's
+  «Menejer», …8855 = Muhammaddiyor's «Администратор»).
+  `meta-webhook/callLines.js`: handleCallFinish drops a call.finish whose
+  `src_number` doesn't end with a listed line — no lead, task, `calls` row,
+  alert or stats; only counted in `crm_meta/call_lines_skipped.days.{day}.
+  {last4}`. A call with no src_number is kept. List =
+  `crm_settings/main.call_lines` (last 4 digits; missing = ["3377","8855"],
+  [] = every line; cached 2 min), edited in Sotuv bo'limi → Sozlamalar
+  «Mois Zvonki — ERP'ga tushadigan liniyalar» (`crmSettings.ts
+  cleanCallLines/currentCallLines`). Older …1302 calls and the 8 leads from
+  it were left as they are. `mz-check.yml` prints the list and skipped counts.
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar

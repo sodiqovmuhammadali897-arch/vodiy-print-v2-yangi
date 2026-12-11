@@ -70,6 +70,12 @@ jobs:
               }
               const keys = new Set(); (await db.collection("calls").orderBy("created_at", "desc").limit(50).get()).docs.forEach((d) => (d.data().event_keys || []).forEach((k) => keys.add(k)));
               console.log(`webhook event field names (latest): ${[...keys].sort().join(", ") || "— none yet"}`);
+              // Lines kept out of the ERP (callLines.js): the list and per-day counts.
+              const cs = (await db.collection("crm_settings").doc("main").get()).data() || {};
+              console.log(`== ERP lines: ${Array.isArray(cs.call_lines) ? (cs.call_lines.length ? cs.call_lines.map((l) => "…" + l).join(", ") : "all") : "default …3377, …8855"}`);
+              const sk = ((await db.collection("crm_meta").doc("call_lines_skipped").get()).data() || {}).days || {};
+              for (const d of Object.keys(sk).sort().slice(-days)) console.log(`skipped ${d}: ${Object.entries(sk[d]).map(([l, n]) => "…" + l.slice(-2) + " " + n).join(", ")}`);
+              if (!Object.keys(sk).length) console.log("skipped: none yet");
               process.exit(0);
             })().catch((e) => { console.error(e.message); process.exit(1); });
             JS
