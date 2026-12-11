@@ -54,7 +54,13 @@ jobs:
                 const snap = await db.collection("leads").doc(leadId).get();
                 if (!snap.exists) continue;
                 const l = { id: snap.id, ...snap.data() };
-                if (l.status === "lost" || l.converted_order_id) { n.kept_not_open++; continue; }
+                if (l.status === "lost" || l.converted_order_id) {
+                  n.kept_not_open++;
+                  const k = l.converted_order_id ? "order" : `lost: ${l.lost_reason || "—"}`;
+                  n.not_open_why = n.not_open_why || {};
+                  n.not_open_why[k] = (n.not_open_why[k] || 0) + 1;
+                  continue;
+                }
                 if (l.source !== "Telefon") { n.kept_not_telefon++; continue; }
                 if (cs.some((c) => src(c) && !src(c).endsWith(LINE))) { n.kept_has_work_line_call++; continue; }
                 pick.push(l);
@@ -70,6 +76,18 @@ jobs:
                 await db.collection("leads").doc(l.id).update({ status: "lost", lost_reason: REASON, lost_comment: "Menejerning shaxsiy raqami (…1302) — ERP'ga tegishli emas", lost_at: iso, updated_at: iso });
                 for (const d of open) await d.ref.update({ status: "done", cancelled: true, completed_at: iso, result: "Bekor: shaxsiy raqam" });
                 await db.collection("lead_activities").add({ lead_id: l.id, text: `🔒 Yopildi: ${REASON} — rahbar qarori${open.length ? `, ${open.length} ta zadacha bekor` : ""}`, actor_email: "system", actor_name: "Tizim", created_at: iso });
+              }
+              // The 10 leads shared out on 11.12 («👥 Rahbar bo'lib berdi»): where are they now?
+              const acts = (await db.collection("lead_activities").where("created_at", ">=", "2026-12-10").get()).docs.map((d) => d.data()).filter((a) => String(a.text || "").startsWith("👥 Rahbar bo'lib berdi"));
+              n.shared = { count: 0, now: {} };
+              for (const id of new Set(acts.map((a) => a.lead_id))) {
+                const d = await db.collection("leads").doc(id).get();
+                if (!d.exists) continue;
+                const l = d.data();
+                const line = (byLead.get(id) || []).some((c) => src(c).endsWith(LINE)) ? "1302" : "other";
+                const k = `${line} · ${l.converted_order_id ? "order" : l.status === "lost" ? "lost: " + (l.lost_reason || "—") : l.status} · ${l.source || "—"}`;
+                n.shared.count++;
+                n.shared.now[k] = (n.shared.now[k] || 0) + 1;
               }
               console.log(`== ${APPLY ? "APPLIED" : "PREVIEW"}: ${JSON.stringify(n)}`);
               if (APPLY) await db.collection("data_fixes").add({ kind: "crm_close_personal_line", at: iso, counts: n, approved: "owner 2026-12-11 «8TATANI YOP»" });
