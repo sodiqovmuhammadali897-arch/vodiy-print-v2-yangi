@@ -1,0 +1,78 @@
+name: Sotuv bo'limi — close leads from the personal line …1302 (writer — owner's approval)
+
+# Approved by the owner on 2026-12-11 («8TATANI YOP»): …1302 is a manager's
+# personal number («1302 orqali kelgan suhbatlar ERGA emas»); since then the
+# server takes only the work lines (callLines.js). The leads that line's calls
+# opened are closed: open (not lost, no order), source «Telefon», and EVERY
+# call on them came from …1302 (a lead that also has a work-line call is a
+# real customer and is left alone — counted only). Closed as lost
+# «Shaxsiy raqam (lid emas)» (kept out of Mijozlar bazasi), lost_at; their
+# open tasks → done + cancelled «Bekor: shaxsiy raqam»; a timeline line.
+# mode=preview writes nothing. Counts only — no names or phones. data_fixes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview or apply"
+        default: "preview"
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close
+        uses: appleboy/ssh-action@v1
+        env:
+          MODE: ${{ inputs.mode }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          envs: MODE
+          command_timeout: 10m
+          script: |
+            cat > /tmp/vp-close.js <<'JS'
+            const admin = require("/opt/meta-webhook/node_modules/firebase-admin");
+            admin.initializeApp({ credential: admin.credential.cert(require("/opt/meta-webhook/service-account.json")) });
+            const db = admin.firestore();
+            const APPLY = process.env.MODE === "apply";
+            const LINE = "1302";
+            const REASON = "Shaxsiy raqam (lid emas)";
+            const src = (c) => String(c.mz_src || "").replace(/\D/g, "");
+            (async () => {
+              const iso = new Date().toISOString();
+              const since = new Date(Date.now() - 60 * 86400e3).toISOString();
+              const calls = (await db.collection("calls").where("created_at", ">=", since).get()).docs.map((d) => d.data());
+              const byLead = new Map();
+              for (const c of calls) if (c.lead_id) byLead.set(c.lead_id, [...(byLead.get(c.lead_id) || []), c]);
+              const n = { line_calls_60d: calls.filter((c) => src(c).endsWith(LINE)).length, leads_with_line_calls: 0, close: 0, kept_has_work_line_call: 0, kept_not_open: 0, kept_not_telefon: 0, tasks: 0, by_status: {}, by_owner: {}, noma_lum: 0 };
+              const pick = [];
+              for (const [leadId, cs] of byLead) {
+                if (!cs.some((c) => src(c).endsWith(LINE))) continue;
+                n.leads_with_line_calls++;
+                const snap = await db.collection("leads").doc(leadId).get();
+                if (!snap.exists) continue;
+                const l = { id: snap.id, ...snap.data() };
+                if (l.status === "lost" || l.converted_order_id) { n.kept_not_open++; continue; }
+                if (l.source !== "Telefon") { n.kept_not_telefon++; continue; }
+                if (cs.some((c) => src(c) && !src(c).endsWith(LINE))) { n.kept_has_work_line_call++; continue; }
+                pick.push(l);
+              }
+              for (const l of pick) {
+                n.close++;
+                n.by_status[l.status || "new"] = (n.by_status[l.status || "new"] || 0) + 1;
+                n.by_owner[l.assigned_to_name || "mas'ulsiz"] = (n.by_owner[l.assigned_to_name || "mas'ulsiz"] || 0) + 1;
+                if (l.full_name === "Noma'lum (qo'ng'iroq)") n.noma_lum++;
+                const open = (await db.collection("lead_tasks").where("lead_id", "==", l.id).get()).docs.filter((d) => d.data().status === "open");
+                n.tasks += open.length;
+                if (!APPLY) continue;
+                await db.collection("leads").doc(l.id).update({ status: "lost", lost_reason: REASON, lost_comment: "Menejerning shaxsiy raqami (…1302) — ERP'ga tegishli emas", lost_at: iso, updated_at: iso });
+                for (const d of open) await d.ref.update({ status: "done", cancelled: true, completed_at: iso, result: "Bekor: shaxsiy raqam" });
+                await db.collection("lead_activities").add({ lead_id: l.id, text: `🔒 Yopildi: ${REASON} — rahbar qarori${open.length ? `, ${open.length} ta zadacha bekor` : ""}`, actor_email: "system", actor_name: "Tizim", created_at: iso });
+              }
+              console.log(`== ${APPLY ? "APPLIED" : "PREVIEW"}: ${JSON.stringify(n)}`);
+              if (APPLY) await db.collection("data_fixes").add({ kind: "crm_close_personal_line", at: iso, counts: n, approved: "owner 2026-12-11 «8TATANI YOP»" });
+            })().catch((e) => console.log("failed:", e.message));
+            JS
+            cd /opt/meta-webhook && node /tmp/vp-close.js; rm -f /tmp/vp-close.js

@@ -19,7 +19,7 @@ const LOST = 143;
 const digitsOf = (p) => String(p || "").replace(/\D/g, "").slice(-9);
 const iso = (sec) => (Number(sec) > 0 ? new Date(Number(sec) * 1000).toISOString() : "");
 // ERP lost reasons that mean «not a customer» — kept out of the base.
-const NOT_CUSTOMER = /kontakt \(lid emas\)/i;
+const NOT_CUSTOMER = /(kontakt|shaxsiy raqam) \(lid emas\)/i;
 
 // One amoCRM closed deal → a history entry. Pure.
 function amoEntry(deal, { user = "", staffEmail = "" } = {}) {
