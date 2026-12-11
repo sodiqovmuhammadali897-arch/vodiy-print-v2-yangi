@@ -1113,6 +1113,24 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   apply, counts, `data_fixes`): this month's late first tasks of managers →
   taken time + 15 min (`old_due` kept). `lead-why.yml` prints the first-task
   lateness counts.
+- **Managerlar statistikasi switch — 2026-12-11** (owner: «tepaga tumbler
+  qo'y: umumiy belgilasam managerlarga umumiy ko'rinsin, o'chirsam faqat
+  o'ziniki»; mockup approved «HA BOSHLA»; default not given → «Faqat
+  o'zini»). Bosh sahifa → `dashboard/ManagerStatsPanel.tsx` (logic
+  `src/lib/teamStats.ts`: `teamRows` — sums by manager_name, case-blind;
+  leaves out managers with no plan and no sales (Jamila); `shownRows`).
+  The owner (admin, not a manager account) sees everyone and the «Umumiy |
+  Faqat o'zini» switch → `crm_settings/main.team_stats_public`. Sellers
+  (staff with report_manager_id) now see the card: everyone + «Siz» on
+  their row when public, else «Mening natijam» with only their row and
+  «🔒 Boshqa managerlar natijasi yopiq».
+- **Shared out leads nobody took — 2026-12-11** (owner: «BO'LIB BER»):
+  `crm-share-unclaimed.yml` (writer, preview/apply, counts, `data_fixes`)
+  gave the 10 open mas'ulsiz leads with an overdue task (8 «Noma'lum
+  (qo'ng'iroq)» from the unlinked Mois Zvonki line «Администратор» …02 —
+  62 calls in 7 days, nobody's — and 2 Instagram) in turn to Muhammaddiyor
+  5 / Nuriddin 5, «Qabul qilindi», tasks → that day 18:00. Whose line …02 is
+  — asked the owner, not answered; `mz-check.yml` shows it.
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar
