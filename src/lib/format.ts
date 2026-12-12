@@ -36,12 +36,20 @@ export const formatMoneyShort = (n: number | null | undefined): string => {
 // "05.10.2026" — the browser's own "uz-UZ" format came out as
 // "2026 M10 05", which also went onto customer price sheets.
 const pad2 = (n: number) => String(n).padStart(2, "0");
+// Times are always shown in Tashkent time (UTC+5, no summer time), whatever
+// the computer's own time zone (2026-12-12, the owner: «Muhammadiyor 9:35da
+// tel qilgan, sen esa 7:35 yozgansan» — a computer set to UTC+3 showed every
+// time 2 hours early).
+const TASHKENT_MS = 5 * 3600e3;
+const tashkent = (d: Date) => new Date(d.getTime() + TASHKENT_MS);
 const dayOf = (iso: string): string | null => {
   // A plain date is a calendar day already, not a UTC midnight.
   const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (plain) return `${plain[3]}.${plain[2]}.${plain[1]}`;
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}`;
+  if (Number.isNaN(d.getTime())) return null;
+  const t = tashkent(d);
+  return `${pad2(t.getUTCDate())}.${pad2(t.getUTCMonth() + 1)}.${t.getUTCFullYear()}`;
 };
 
 export const formatDate = (iso: string | null | undefined): string => (iso && dayOf(iso)) || "-";
@@ -50,7 +58,8 @@ export const formatDateTime = (iso: string | null | undefined): string => {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return `${dayOf(iso)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const t = tashkent(d);
+  return `${dayOf(iso)} ${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}`;
 };
 
 const UZ_MONTHS = [

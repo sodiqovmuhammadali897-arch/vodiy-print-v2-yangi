@@ -1150,6 +1150,14 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   to close — the 8 shared leads were already closed by the managers as
   «Xato raqam»; …1302 had 377 calls in 60 days on 71 leads, 70 of them
   closed (29 «Eski lid», 25 «Xato raqam», 9 «Taxi» …) or ordered. Not applied.
+- **Times in Tashkent time on every computer — 2026-12-12** (owner, a lead
+  timeline showing 07:35 for Muhammadiyor's 09:35 call): the owner's
+  computer is set to a UTC+3 zone with the clock moved by hand (its UTC is
+  ~2 h ahead — the same cause as the 30.11 celebration bug).
+  `format.formatDate/formatDateTime` now read Tashkent (UTC+5) whatever the
+  computer's zone (tests run under TZ=Europe/Moscow too). Times the owner's
+  browser itself stamps are still ~2 h ahead until Windows is set to
+  «(UTC+05:00) Tashkent» with automatic time — told the owner.
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar
