@@ -1158,6 +1158,14 @@ The user is the owner. They write in Uzbek (often in capitals, voice-typed).
   computer's zone (tests run under TZ=Europe/Moscow too). Times the owner's
   browser itself stamps are still ~2 h ahead until Windows is set to
   «(UTC+05:00) Tashkent» with automatic time — told the owner.
+- **A manager hands their lead on — 2026-12-12** (owner: «muhammadiyor
+  gaplashgan lid nuridinga o'tib qolsa nuridin masulni o'zgartira oladigan
+  qilish kerak, masulni o'zgartirib saqlashni»): the lead card's «Mas'ul»
+  select shows for the owner on any lead and for a manager on their OWN
+  lead (`LeadPage canAssign`; the rules already allowed it). A manager
+  choosing someone else gets a confirm, then save → `reassignLeadTasks`
+  (their open tasks follow; nobody's tasks follow by the server sweep) and
+  the card says «✅ Lid X ga o'tkazildi» (the lead leaves their view).
 - **Lavozim — 2026-12-01** (owner, with the «Hamma menejerlar» picker
   showing Dilmurodjon, Jamila and test: «ishlab chiqarish deb belgilanganda
   sotuv managerlariga oid ro'yxatda ularni ismi ko'rinmasin»): Xodimlar

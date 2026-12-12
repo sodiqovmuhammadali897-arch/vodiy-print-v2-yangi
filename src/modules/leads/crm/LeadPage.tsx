@@ -96,6 +96,7 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
+  const [handedTo, setHandedTo] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const noteImgs = useImageAttach();
   const taskImgs = useImageAttach();
@@ -151,6 +152,19 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
 
   // Managers only once the owner opened the section (crmOpen.ts).
   if (!isAdmin && openToManagers === false) return <Navigate to="/leads" replace />;
+  // A manager who just handed their lead to someone else (2026-12-12).
+  if (!isAdmin && handedTo)
+    return (
+      <div className="card space-y-3 p-8 text-center text-sm text-ink-600">
+        <div className="text-base font-semibold text-ink-900">✅ Lid {handedTo}ga o'tkazildi</div>
+        <div>Uning ochiq zadachalari ham o'sha menejerga o'tdi. Endi bu lid sizda ko'rinmaydi.</div>
+        {onClose && (
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            Yopish
+          </button>
+        )}
+      </div>
+    );
   // A manager opens only their own lead or an untaken new one (2026-11-26).
   if (!isAdmin && lead && !visibleToManager(lead, (crm || own).email))
     return <div className="card p-8 text-center text-sm text-ink-500">Bu lid boshqa menejerga biriktirilgan — uni faqat o'sha menejer va rahbar ko'radi.</div>;
@@ -191,9 +205,17 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
       setBusy(false);
     }
   };
-  const save = () =>
-    run(async () => {
-      const o = sellers.find((s) => s.email === form.assigned_to_email);
+  // Mas'ul: the owner on any lead; a manager on their own lead (2026-12-12,
+  // the owner: «muhammadiyor gaplashgan lid nuridinga o'tib qolsa nuridin
+  // masulni o'zgartira oladigan qilish kerak»). The rules already let a
+  // manager update their own lead and their own tasks.
+  const myEmail = (crm || own).email.toLowerCase();
+  const canAssign = isAdmin || (!!lead.assigned_to_email && lead.assigned_to_email.toLowerCase() === myEmail);
+  const save = () => {
+    const o = sellers.find((s) => s.email === form.assigned_to_email);
+    const handing = !isAdmin && !!o && o.email !== myEmail && o.email !== (lead.assigned_to_email || "").toLowerCase();
+    if (handing && !window.confirm(`Lid ${o.name}ga o'tkazilsinmi? Ochiq zadachalari ham o'tadi va lid sizda ko'rinmay qoladi.`)) return;
+    return run(async () => {
       await updateCrmLead(lead.id, {
         ...form,
         estimated_amount: Number(form.estimated_amount) || 0,
@@ -202,7 +224,9 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
       // A new mas'ul takes the lead's open tasks with it (2026-12-08).
       if (o && (form.assigned_to_email || "").toLowerCase() !== (lead.assigned_to_email || "").toLowerCase())
         await reassignLeadTasks(lead, { email: o.email, name: o.name }, tasks, actor);
+      if (handing && o) setHandedTo(o.name);
     }, "Saqlandi");
+  };
   const move = (c: CrmColumn) =>
     run(async () => {
       if (
@@ -400,7 +424,7 @@ export function LeadCard({ id, crm, panel = false, onClose }: { id: string; crm?
             v={form.telegram}
             on={(v) => set({ telegram: v })}
           />
-          {isAdmin ? (
+          {canAssign ? (
             <Sel
               label="Mas'ul"
               v={form.assigned_to_email}
